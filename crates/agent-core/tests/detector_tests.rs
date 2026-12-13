@@ -25,8 +25,6 @@ fn empty_paths(root: &Path) -> AgentPaths {
         gemini_dir: root.join(".gemini"),
         cursor_dir: root.join(".cursor"),
         cursor_app_data: root.join("cursor_app"),
-        dsh_dir: root.join(".dsh"),
-        nod_dir: root.join(".nod"),
     }
 }
 

@@ -52,8 +52,6 @@ pub struct AgentPaths {
     pub gemini_dir: PathBuf,
     pub cursor_dir: PathBuf,
     pub cursor_app_data: PathBuf,
-    pub dsh_dir: PathBuf,
-    pub nod_dir: PathBuf,
 }
 
 impl AgentPaths {
@@ -68,17 +66,6 @@ impl AgentPaths {
             config.join("Cursor")
         };
 
-        let nod_dir = if cfg!(target_os = "linux") {
-            let flatpak = home.join(".var/app/io.n8n.Nod");
-            if flatpak.exists() {
-                flatpak
-            } else {
-                config.join("nod")
-            }
-        } else {
-            config.join("nod")
-        };
-
         let _ = data_local;
         Self {
             claude_dir: home.join(".claude"),
@@ -88,8 +75,6 @@ impl AgentPaths {
             gemini_dir: home.join(".gemini"),
             cursor_dir: home.join(".cursor"),
             cursor_app_data,
-            dsh_dir: home.join(".dsh"),
-            nod_dir,
             home,
         }
     }
