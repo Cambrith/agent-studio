@@ -351,7 +351,7 @@ impl App {
             .agents
             .iter()
             .filter(|a| !self.config.hide_idle_agents || a.state != AgentState::Idle)
-            .take(4)
+            .take(5)
             .collect();
 
         if visible.is_empty() {
@@ -914,13 +914,14 @@ fn make_demo_group(id: &str, state: AgentState) -> AgentGroup {
 fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
     let renderer = StudioRenderer::new();
 
-    // 1. Working + Waiting studio (0: Claude editing, 1: Antigravity waiting, 2: Codex running, 3: Cursor thinking)
+    // 1. Working + Waiting studio (0: Claude editing, 1: Antigravity waiting, 2: Codex running, 3: Cursor thinking, 4: Copilot reading)
     let mut sim_work = StudioSim::new();
     let working = vec![
         make_demo_group("claude", AgentState::Edit),
         make_demo_group("antigravity", AgentState::Wait),
         make_demo_group("codex", AgentState::Run),
         make_demo_group("cursor", AgentState::Think),
+        make_demo_group("copilot", AgentState::Read),
     ];
     sim_work.sync_agents(&working);
     sim_work.selected_key = Some("antigravity".to_string());
@@ -933,13 +934,14 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         &out_dir.join("demo_working_waiting.png"),
     )?;
 
-    // 2. Idle interactions (agents at coffee, plant, window, bookshelf on fixed desks 0..3)
+    // 2. Idle interactions (agents at coffee, plant, window, bookshelf across all 5 fixed desks)
     let mut sim_idle = StudioSim::new();
     let idle = vec![
         make_demo_group("claude", AgentState::Idle),
         make_demo_group("antigravity", AgentState::Idle),
         make_demo_group("codex", AgentState::Idle),
         make_demo_group("cursor", AgentState::Idle),
+        make_demo_group("copilot", AgentState::Idle),
     ];
     sim_idle.sync_agents(&idle);
     for step_idx in 0..220 {
@@ -958,13 +960,14 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         &out_dir.join("demo_idle_interactions.png"),
     )?;
 
-    // 3. Explicit anchor verification frame: Coffee (Sip), Window (Look), Shelf (Read), Plant (Water)
+    // 3. Explicit anchor verification frame: Coffee (Sip), Window (Look), Shelf (Read), Plant (Water), Desk (Sit)
     let mut sim_anchors = StudioSim::new();
     let anchors_agents = vec![
         make_demo_group("claude", AgentState::Idle),
         make_demo_group("antigravity", AgentState::Idle),
         make_demo_group("codex", AgentState::Idle),
         make_demo_group("cursor", AgentState::Idle),
+        make_demo_group("copilot", AgentState::Idle),
     ];
     sim_anchors.sync_agents(&anchors_agents);
     let anchor_targets = [
@@ -998,12 +1001,13 @@ fn export_gif_frames(out_dir: &Path) -> Result<(), String> {
     let renderer = StudioRenderer::new();
     let mut sim = StudioSim::new();
 
-    // Start with 4 fixed desks: Claude editing, Antigravity idle (roaming), Codex running, Cursor waiting
+    // Start with 5 fixed desks: Claude editing, Antigravity idle (roaming), Codex running, Cursor waiting, Copilot reading
     let phase_one = vec![
         make_demo_group("claude", AgentState::Edit),
         make_demo_group("antigravity", AgentState::Idle),
         make_demo_group("codex", AgentState::Run),
         make_demo_group("cursor", AgentState::Wait),
+        make_demo_group("copilot", AgentState::Read),
     ];
     sim.sync_agents(&phase_one);
 
@@ -1021,6 +1025,7 @@ fn export_gif_frames(out_dir: &Path) -> Result<(), String> {
                 make_demo_group("antigravity", AgentState::Wait),
                 make_demo_group("codex", AgentState::Think),
                 make_demo_group("cursor", AgentState::Edit),
+                make_demo_group("copilot", AgentState::Idle),
             ];
             sim.sync_agents(&phase_two);
         }

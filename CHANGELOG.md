@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - **`agent-core`**: Cross-platform deterministic AI coding agent detector (`sysinfo`, bundled SQLite via `rusqlite`, JSONL tailing, `fs4` locks) with zero CPU guesswork and OS thread filtering.
-- **Adapters**: Focused official support for **Claude** (Code + Desktop), **Antigravity**, **Codex** (CLI + App + Extension), and **Cursor** (Official App + Agent CLI), with deterministic turn tracking and fixed desk slots (`0: Claude`, `1: Antigravity`, `2: Codex`, `3: Cursor`), plus optional custom `config.toml` rules.
+- **Adapters**: Official support for **Claude** (Code + Desktop), **Antigravity**, **Codex** (CLI + App + Extension), **Cursor** (Official App + Agent CLI), and **GitHub Copilot** (Desktop + CLI), with deterministic turn tracking and 5 reserved desk slots (`0: Claude`, `1: Antigravity`, `2: Codex`, `3: Cursor`, `4: Copilot`), plus optional custom `config.toml` rules.
 - **`agent-studio`**: Pure-Rust `176x68` pixel-art studio engine with integer scaling, time-of-day window lighting, Y-sorted 4-layer depth, contact shadows, dual-lane anti-overlap navigation, exclusive spot locks, and directional facing.
 - **`agent-app`**: Native cross-platform widget built with `iced 0.14`, featuring `Live`, `History`, and `Settings` tabs plus live English (`EN`) and Brazilian Portuguese (`PT-BR`) switching.
 - **`agent-core-cli`**: Machine-readable JSON telemetry mode for custom bars (`Waybar`, `tmux`, status scripts).

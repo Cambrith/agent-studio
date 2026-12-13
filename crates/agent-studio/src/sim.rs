@@ -2,7 +2,9 @@ use std::collections::HashMap;
 
 use agent_core::model::{AgentGroup, AgentState};
 
-use crate::scene::{DESK_CENTERS, LANE_LEFT_Y, LANE_RIGHT_Y, SEATED_FOOT_Y, SpotId, anchor_for};
+use crate::scene::{
+    DESK_CENTERS, DESK_COUNT, LANE_LEFT_Y, LANE_RIGHT_Y, SEATED_FOOT_Y, SpotId, anchor_for,
+};
 use crate::sprites::FaceDir;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -183,52 +185,6 @@ const COPILOT_BEATS: &[Beat] = &[
         ticks: 8,
     },
 ];
-const GEMINI_BEATS: &[Beat] = &[
-    Beat {
-        spot: Some(SpotId::Window),
-        dx: 0.0,
-        act: IdleAct::Look,
-        ticks: 14,
-    },
-    Beat {
-        spot: None,
-        dx: 0.0,
-        act: IdleAct::Sit,
-        ticks: 10,
-    },
-    Beat {
-        spot: Some(SpotId::LoungeRight),
-        dx: 0.0,
-        act: IdleAct::Dance,
-        ticks: 8,
-    },
-];
-const DEEPSEEK_BEATS: &[Beat] = &[
-    Beat {
-        spot: Some(SpotId::Plant),
-        dx: 0.0,
-        act: IdleAct::Water,
-        ticks: 10,
-    },
-    Beat {
-        spot: None,
-        dx: 0.0,
-        act: IdleAct::Sit,
-        ticks: 12,
-    },
-    Beat {
-        spot: Some(SpotId::Coffee),
-        dx: 0.0,
-        act: IdleAct::Sip,
-        ticks: 8,
-    },
-    Beat {
-        spot: None,
-        dx: 0.0,
-        act: IdleAct::Nap,
-        ticks: 14,
-    },
-];
 const GENERIC_BEATS: &[Beat] = &[
     Beat {
         spot: None,
@@ -287,20 +243,6 @@ fn persona_for(id: &str) -> Persona {
             float_bob: false,
             beats: COPILOT_BEATS,
         },
-        "gemini" => Persona {
-            speed: 0.9,
-            tempo: 2,
-            hop: false,
-            float_bob: false,
-            beats: GEMINI_BEATS,
-        },
-        "deepseek" => Persona {
-            speed: 0.85,
-            tempo: 2,
-            hop: false,
-            float_bob: true,
-            beats: DEEPSEEK_BEATS,
-        },
         _ => Persona {
             speed: 1.3,
             tempo: 1,
@@ -317,9 +259,10 @@ fn preferred_desk(id: &str) -> usize {
         "antigravity" => 1,
         "codex" => 2,
         "cursor" => 3,
+        "copilot" => 4,
         _ => id
             .bytes()
-            .fold(7usize, |acc, b| (acc * 31 + b as usize) % 4),
+            .fold(7usize, |acc, b| (acc * 31 + b as usize) % DESK_COUNT),
     }
 }
 
@@ -359,8 +302,8 @@ impl Actor {
 }
 
 pub struct StudioSim {
-    pub desk_keys: [Option<String>; 4],
-    pub actors: [Option<Actor>; 4],
+    pub desk_keys: [Option<String>; DESK_COUNT],
+    pub actors: [Option<Actor>; DESK_COUNT],
     pub tick: usize,
     pub selected_key: Option<String>,
     pub hovered_slot: Option<usize>,
@@ -375,8 +318,8 @@ impl Default for StudioSim {
 impl StudioSim {
     pub fn new() -> Self {
         Self {
-            desk_keys: [None, None, None, None],
-            actors: [None, None, None, None],
+            desk_keys: std::array::from_fn(|_| None),
+            actors: std::array::from_fn(|_| None),
             tick: 0,
             selected_key: None,
             hovered_slot: None,
@@ -384,11 +327,11 @@ impl StudioSim {
     }
 
     pub fn sync_agents(&mut self, agents: &[AgentGroup]) {
-        let visible: Vec<&AgentGroup> = agents.iter().take(4).collect();
+        let visible: Vec<&AgentGroup> = agents.iter().take(DESK_COUNT).collect();
         let active_keys: Vec<&str> = visible.iter().map(|a| a.key.as_str()).collect();
 
         // Clear departed agents
-        for d in 0..4 {
+        for d in 0..DESK_COUNT {
             if let Some(ref k) = self.desk_keys[d]
                 && !active_keys.contains(&k.as_str())
             {
@@ -418,8 +361,8 @@ impl StudioSim {
                 continue;
             }
             let pref = preferred_desk(&a.id);
-            for offset in 0..4 {
-                let d = (pref + offset) % 4;
+            for offset in 0..DESK_COUNT {
+                let d = (pref + offset) % DESK_COUNT;
                 if self.desk_keys[d].is_none() {
                     self.desk_keys[d] = Some(a.key.clone());
                     let p = persona_for(&a.id);
@@ -468,14 +411,10 @@ impl StudioSim {
         }
 
         // Snapshot X positions for subtle vertical crossing separation
-        let xs: [Option<f32>; 4] = [
-            self.actors[0].as_ref().map(|a| a.pos_x),
-            self.actors[1].as_ref().map(|a| a.pos_x),
-            self.actors[2].as_ref().map(|a| a.pos_x),
-            self.actors[3].as_ref().map(|a| a.pos_x),
-        ];
+        let xs: [Option<f32>; DESK_COUNT] =
+            std::array::from_fn(|i| self.actors[i].as_ref().map(|a| a.pos_x));
 
-        for d in 0..4 {
+        for d in 0..DESK_COUNT {
             if self.hovered_slot == Some(d) {
                 continue;
             }
@@ -610,7 +549,7 @@ fn move_2d(
     goal_y: f32,
     speed: f32,
     self_idx: usize,
-    all_xs: &[Option<f32>; 4],
+    all_xs: &[Option<f32>; DESK_COUNT],
 ) -> bool {
     let dx = goal_x - actor.pos_x;
     let dy = goal_y - actor.foot_y;

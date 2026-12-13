@@ -36,14 +36,15 @@ Lightweight, cross-platform desktop widget and 16-bit pixel-art studio that moni
 
 ---
 
-## Supported Agents (4 Reserved Desks)
+## Supported Agents (5 Reserved Desks)
 
 | Desk | Agent | Deterministic Signal Used | Extra Features |
 |---|---|---|---|
 | **1 (Left)** | **Claude (Code & Desktop)** | `~/.claude/sessions/<pid>.json` + `.jsonl` | Active tool labels, subagent count, `TodoWrite` progress, `claude --resume` copy |
 | **2** | **Antigravity** | `conversation_summaries.db` + presence locks + transcripts | Multi-conversation tracking, live steps, strict active vs idle separation |
 | **3** | **Codex (CLI / App / Extension)** | `~/.codex/sessions` rollouts + `state_5.sqlite` | `task_started` / `task_complete` turn markers, approval waits, filters `app-server` |
-| **4 (Right)** | **Cursor (Official App & Agent CLI)** | Process tree (`cursor`, `cursor-agent`, `agent`) + `agent-transcripts/*.jsonl` + `chats/*/meta.json` | Tool turn tracking (`Write`, `Shell`, `Read`), `turn_ended` idle reset, `cursor-agent --resume` copy |
+| **4** | **Cursor (Official App & Agent CLI)** | Process tree (`cursor`, `cursor-agent`, `agent`) + `agent-transcripts/*.jsonl` + `chats/*/meta.json` | Tool turn tracking (`Write`, `Shell`, `Read`), `turn_ended` idle reset, `cursor-agent --resume` copy |
+| **5 (Right)** | **GitHub Copilot (Desktop & CLI)** | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | Tool execution status, approval/input waits, clean shutdown reset |
 | — | **Custom Local Agents (optional)** | User rules in `config.toml` | Custom process names and Unix socket JSON telemetry |
 
 ---

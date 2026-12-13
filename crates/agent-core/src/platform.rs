@@ -411,7 +411,10 @@ pub fn format_tokens(n: u64) -> String {
 }
 
 pub fn is_focusable(agent_id: &str) -> bool {
-    matches!(agent_id, "claude" | "antigravity" | "codex" | "cursor")
+    matches!(
+        agent_id,
+        "claude" | "antigravity" | "codex" | "cursor" | "copilot"
+    )
 }
 
 fn find_executable(candidates: &[&str]) -> Option<String> {
@@ -506,6 +509,16 @@ fn launcher_specs() -> Vec<LauncherSpec> {
                 "/usr/bin/cursor",
                 "cursor-agent",
                 "cursor",
+            ],
+        ),
+        (
+            "copilot",
+            "Copilot",
+            "copilot",
+            &[
+                "github-copilot-desktop",
+                "copilot",
+                "/Applications/GitHub Copilot.app/Contents/MacOS/GitHub Copilot",
             ],
         ),
     ];

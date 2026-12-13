@@ -590,7 +590,60 @@ pub fn build_library() -> HashMap<&'static str, MascotSprites> {
         ),
     );
 
-    // 5. Generic fallback for user-configured custom agents
+    // 5. GitHub Copilot (violet helmet, cobalt aviator goggles, cyan eyes, mint-teal body)
+    m.insert(
+        "copilot",
+        build_mascot(
+            parse_grid(
+                &[
+                    "....KKKKKKKK....",
+                    "..KKLLPPPPPLKK..",
+                    ".KBBBBBKKBBBBBK.",
+                    ".KBWGGBKKBWGGBK.",
+                    ".KBBBBBKKBBBBBK.",
+                    "KPKVVVVVVVVVVKPK",
+                    "KDKVVEEVVEEVVKDK",
+                    "KDKVVEEVVEEVVKDK",
+                    ".KPVVVVVVVVVVPK.",
+                    "..KKPPPPPPPPKK..",
+                    "...KKTTTTTTKK...",
+                    "....KTMMMMTK....",
+                    "....KMMMMMMK....",
+                    "....KSSKKSSK....",
+                    "....KMM..MMK....",
+                    "....KKK..KKK....",
+                ],
+                &[
+                    ('K', hex("#130b2e")),
+                    ('L', hex("#c4b5fd")),
+                    ('P', hex("#8b5cf6")),
+                    ('D', hex("#5b21b6")),
+                    ('B', hex("#4f46e5")),
+                    ('G', hex("#1e1b4b")),
+                    ('W', hex("#e0e7ff")),
+                    ('V', hex("#0b1020")),
+                    ('E', hex("#67e8f9")),
+                    ('T', hex("#6ee7b7")),
+                    ('M', hex("#2dd4bf")),
+                    ('S', hex("#0d9488")),
+                ],
+            ),
+            14,
+            &[
+                (5, 6),
+                (6, 6),
+                (9, 6),
+                (10, 6),
+                (5, 7),
+                (6, 7),
+                (9, 7),
+                (10, 7),
+            ],
+            FaceDir::Front,
+        ),
+    );
+
+    // 6. Generic fallback for user-configured custom agents
     m.insert("generic", brand_robot("#7fc4ff"));
 
     m

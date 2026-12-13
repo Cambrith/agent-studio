@@ -7,5 +7,5 @@ Exec=agent-studio
 Icon=agent-studio
 Terminal=false
 Categories=Development;Utility;
-Keywords=ai;agents;claude;antigravity;codex;cursor;
+Keywords=ai;agents;claude;antigravity;codex;cursor;copilot;
 StartupNotify=false

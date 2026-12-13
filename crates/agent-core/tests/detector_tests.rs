@@ -355,3 +355,57 @@ fn cursor_cli_and_ide_detect_transcript_turns_and_never_false_positive() {
     assert_eq!(done_sess.state, AgentState::Idle);
     assert!(!done_sess.focus.contains("Old finished task"));
 }
+
+#[test]
+fn copilot_detects_wait_and_turn_end_without_stale_leak() {
+    let root = temp_dir("copilot_ev");
+    let paths = empty_paths(&root);
+    let s1 = paths.copilot_dir.join("session-state/s-1");
+    let s2 = paths.copilot_dir.join("session-state/s-2");
+    fs::create_dir_all(&s1).unwrap();
+    fs::create_dir_all(&s2).unwrap();
+    fs::write(s1.join("workspace.yaml"), "name: Fix tests\ncwd: /repo\n").unwrap();
+    fs::write(
+        s1.join("events.jsonl"),
+        concat!(
+            "{\"type\":\"assistant.turn_start\",\"data\":{}}\n",
+            "{\"type\":\"permission.requested\",\"data\":{}}\n"
+        ),
+    )
+    .unwrap();
+    fs::write(
+        s2.join("workspace.yaml"),
+        "name: Old Closed Chat\ncwd: /repo\n",
+    )
+    .unwrap();
+    fs::write(
+        s2.join("events.jsonl"),
+        concat!(
+            "{\"type\":\"assistant.turn_start\",\"data\":{}}\n",
+            "{\"type\":\"assistant.turn_end\",\"data\":{}}\n",
+            "{\"type\":\"session.shutdown\",\"data\":{}}\n"
+        ),
+    )
+    .unwrap();
+
+    let now = chrono::Utc::now().timestamp() as f64;
+    let opts = DetectOptions {
+        now,
+        lang: Lang::PtBr,
+        paths,
+        processes: Some(vec![make_proc(
+            30,
+            1,
+            "github-copilot-desktop",
+            &["github-copilot-desktop"],
+            "/repo",
+        )]),
+        config: AppConfig::default(),
+    };
+
+    let snap = collect_snapshot(&opts);
+    let cp = snap.agents.iter().find(|a| a.id == "copilot").unwrap();
+    assert_eq!(cp.state, AgentState::Wait);
+    assert_eq!(snap.waiting, 1);
+    assert_eq!(cp.count, 1); // idle shutdown session does not clutter live active list
+}

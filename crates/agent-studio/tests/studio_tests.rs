@@ -32,23 +32,25 @@ fn dummy_agent(id: &str, state: AgentState) -> AgentGroup {
 }
 
 #[test]
-fn fixed_desks_pin_claude_antigravity_codex_cursor_in_exact_order() {
-    // Even when only Codex and Cursor are active, they MUST occupy desks 2 and 3 (never 0 or 1).
+fn fixed_desks_pin_claude_antigravity_codex_cursor_copilot_in_exact_order() {
+    // Partial lineup: Cursor and Copilot MUST occupy desks 3 and 4 (never 0, 1, or 2).
     let mut sim_partial = StudioSim::new();
     sim_partial.sync_agents(&[
-        dummy_agent("cursor", AgentState::Edit),
-        dummy_agent("codex", AgentState::Run),
+        dummy_agent("copilot", AgentState::Edit),
+        dummy_agent("cursor", AgentState::Run),
     ]);
     assert!(sim_partial.actors[0].is_none());
     assert!(sim_partial.actors[1].is_none());
-    assert_eq!(sim_partial.actors[2].as_ref().unwrap().agent_id, "codex");
+    assert!(sim_partial.actors[2].is_none());
     assert_eq!(sim_partial.actors[3].as_ref().unwrap().agent_id, "cursor");
+    assert_eq!(sim_partial.actors[4].as_ref().unwrap().agent_id, "copilot");
 
-    // Full 4-agent lineup: 0=Claude, 1=Antigravity, 2=Codex, 3=Cursor
+    // Full 5-agent lineup: 0=Claude, 1=Antigravity, 2=Codex, 3=Cursor, 4=Copilot
     let mut sim_all = StudioSim::new();
     sim_all.sync_agents(&[
+        dummy_agent("copilot", AgentState::Run),
         dummy_agent("cursor", AgentState::Edit),
-        dummy_agent("claude", AgentState::Run),
+        dummy_agent("claude", AgentState::Read),
         dummy_agent("codex", AgentState::Think),
         dummy_agent("antigravity", AgentState::Wait),
     ]);
@@ -56,6 +58,7 @@ fn fixed_desks_pin_claude_antigravity_codex_cursor_in_exact_order() {
     assert_eq!(sim_all.actors[1].as_ref().unwrap().agent_id, "antigravity");
     assert_eq!(sim_all.actors[2].as_ref().unwrap().agent_id, "codex");
     assert_eq!(sim_all.actors[3].as_ref().unwrap().agent_id, "cursor");
+    assert_eq!(sim_all.actors[4].as_ref().unwrap().agent_id, "copilot");
 }
 
 #[test]
@@ -66,6 +69,7 @@ fn exclusive_spots_never_stack_multiple_idle_agents() {
         dummy_agent("antigravity", AgentState::Idle),
         dummy_agent("codex", AgentState::Idle),
         dummy_agent("cursor", AgentState::Idle),
+        dummy_agent("copilot", AgentState::Idle),
     ];
     sim.sync_agents(&agents);
 
@@ -105,6 +109,7 @@ fn working_agents_return_to_exact_desk_center_and_render() {
         dummy_agent("antigravity", AgentState::Wait),
         dummy_agent("codex", AgentState::Run),
         dummy_agent("cursor", AgentState::Think),
+        dummy_agent("copilot", AgentState::Read),
     ];
     sim.sync_agents(&agents);
     for _ in 0..160 {
@@ -122,19 +127,26 @@ fn working_agents_return_to_exact_desk_center_and_render() {
 }
 
 #[test]
-fn official_four_mascots_exist_and_anchors_are_aligned() {
+fn official_five_mascots_exist_and_anchors_are_aligned() {
     let lib = build_library();
-    for id in ["claude", "antigravity", "codex", "cursor", "generic"] {
+    for id in [
+        "claude",
+        "antigravity",
+        "codex",
+        "cursor",
+        "copilot",
+        "generic",
+    ] {
         assert!(lib.contains_key(id), "missing mascot {id}");
         assert_eq!(lib[id].native_facing, FaceDir::Front);
     }
-    assert_eq!(lib.len(), 5); // claude, antigravity, codex, cursor, generic
+    assert_eq!(lib.len(), 6);
 
     let plant = anchor_for(SpotId::Plant);
     assert_eq!(plant.face, FaceDir::Right);
-    assert!(plant.x >= 150.0 && plant.x <= 155.0);
+    assert!(plant.x >= 151.0 && plant.x <= 156.0);
 
     let coffee = anchor_for(SpotId::Coffee);
     assert_eq!(coffee.face, FaceDir::Left);
-    assert!(coffee.x >= 27.0 && coffee.x <= 32.0);
+    assert!(coffee.x >= 22.0 && coffee.x <= 26.0);
 }

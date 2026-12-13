@@ -29,14 +29,15 @@ Widget leve e multiplataforma com estúdio pixel-art 16-bit que monitora agentes
 
 ---
 
-## Agentes Suportados (4 Mesas Fixas)
+## Agentes Suportados (5 Mesas Fixas)
 
 | Mesa | Agente | Sinal Real Monitorado | Recursos Extras |
 |---|---|---|---|
 | **1 (Esq.)** | **Claude (Code e Desktop)** | `~/.claude/sessions/<pid>.json` + `.jsonl` | Ações de ferramentas, contagem de subagentes, checklist `TodoWrite`, cópia de `claude --resume` |
 | **2** | **Antigravity** | `conversation_summaries.db` + locks de presença + transcripts | Múltiplas conversas, etapas ao vivo, separação estrita entre ativo e ocioso |
 | **3** | **Codex (CLI / App / Extensão)** | Rollouts em `~/.codex/sessions` + `state_5.sqlite` | Marcadores `task_started` / `task_complete`, espera por aprovação, filtra `app-server` |
-| **4 (Dir.)** | **Cursor (App Oficial e Agent CLI)** | Processos (`cursor`, `cursor-agent`, `agent`) + `agent-transcripts/*.jsonl` + `chats/*/meta.json` | Leitura de turnos (`Write`, `Shell`, `Read`), reset em `turn_ended`, cópia de `cursor-agent --resume` |
+| **4** | **Cursor (App Oficial e Agent CLI)** | Processos (`cursor`, `cursor-agent`, `agent`) + `agent-transcripts/*.jsonl` + `chats/*/meta.json` | Leitura de turnos (`Write`, `Shell`, `Read`), reset em `turn_ended`, cópia de `cursor-agent --resume` |
+| **5 (Dir.)** | **GitHub Copilot (Desktop e CLI)** | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | Estado de execução de ferramentas, espera por aprovação e reset ao encerrar sessão |
 | — | **Agentes Locais Personalizados (opcional)** | Regras do usuário no `config.toml` | Nomes de processo personalizados e telemetria JSON por socket Unix |
 
 ---

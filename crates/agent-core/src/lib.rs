@@ -96,7 +96,15 @@ pub fn collect_snapshot(opts: &DetectOptions) -> DetectorSnapshot {
         sessions_today += res.sessions_today;
     }
 
-    // 5. User-configured custom adapters from config.toml
+    // 5. GitHub Copilot (Desktop + CLI)
+    if opts.config.is_agent_enabled("copilot") {
+        let res = adapters::copilot::collect(&clean_procs, opts, midnight_ts);
+        sessions.extend(res.sessions);
+        recent.extend(res.recent);
+        sessions_today += res.sessions_today;
+    }
+
+    // 6. User-configured custom adapters from config.toml
     if !opts.config.custom_agents.is_empty() {
         let custom_res = adapters::custom::collect(&clean_procs, opts);
         sessions.extend(custom_res.sessions);

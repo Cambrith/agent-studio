@@ -49,7 +49,7 @@ impl StudioRenderer {
                     let cx = DESK_CENTERS[d] as isize;
                     if let Some(ref a) = sim.actors[d] {
                         let col = state_rgba(a.state);
-                        c.fill_rect(cx - 10, 49, 20, 1, [col[0], col[1], col[2], 190]);
+                        c.fill_rect(cx - 9, 49, 18, 1, [col[0], col[1], col[2], 190]);
                     }
                 }
             }
@@ -68,11 +68,11 @@ impl StudioRenderer {
                 } else {
                     205
                 };
-                c.fill_rect(cx - 5, 24, 10, 6, [col[0], col[1], col[2], pulse_alpha]);
+                c.fill_rect(cx - 4, 24, 8, 6, [col[0], col[1], col[2], pulse_alpha]);
                 // Subtle screen light bounce onto desk top
-                c.fill_rect(cx - 6, 34, 12, 1, [col[0], col[1], col[2], 55]);
+                c.fill_rect(cx - 5, 34, 10, 1, [col[0], col[1], col[2], 55]);
             } else if a.seated() && a.act == IdleAct::Sit {
-                c.fill_rect(cx - 5, 24, 10, 6, [30, 58, 95, 160]);
+                c.fill_rect(cx - 4, 24, 8, 6, [30, 58, 95, 160]);
             }
         }
 
@@ -125,7 +125,7 @@ impl StudioRenderer {
                 if ph < 4 {
                     let col = state_rgba(a.state);
                     c.set_px(
-                        cx + 7,
+                        cx + 6,
                         28 - ph as isize,
                         [col[0], col[1], col[2], (230 - ph * 45) as u8],
                     );
