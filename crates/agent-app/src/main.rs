@@ -17,8 +17,8 @@ use agent_studio::{NATIVE_H, NATIVE_W, StudioRenderer, StudioSim, save_scaled_pn
 use chrono::Timelike;
 use iced::widget::image::{FilterMethod, Handle as ImageHandle};
 use iced::widget::{
-    Column, Container, Row, Space, button, column, container, image, mouse_area, row, scrollable,
-    stack, text, tooltip,
+    Column, Container, Space, button, column, container, image, mouse_area, row, scrollable, stack,
+    text, tooltip,
 };
 use iced::{
     Alignment, Color, Element, Length, Point, Size, Subscription, Task, Theme, mouse, window,
@@ -542,8 +542,8 @@ impl App {
             .filter(|a| a.state != AgentState::Idle)
             .collect();
 
+        // Nobody working: the studio alone. Past sessions live in History.
         if working.is_empty() {
-            col = col.push(self.view_standby(s));
             return col.into();
         }
 
@@ -624,104 +624,6 @@ impl App {
             .into(),
             None => Space::new().width(16.0 * scale).into(),
         }
-    }
-
-    fn view_standby<'a>(&'a self, s: &i18n::Strings) -> Element<'a, Message> {
-        let today_n = self.snapshot.summary.sessions_today;
-        let today_txt = if today_n == 1 {
-            s.sessions_today_one.to_string()
-        } else if today_n > 1 {
-            format!("{today_n} {}", s.sessions_today_many)
-        } else {
-            s.ready_to_start.to_string()
-        };
-
-        let mut inner = column![
-            row![
-                text("●").size(10).color(theme::INK_FAINT),
-                text(s.standby_title).size(12).color(theme::INK),
-                Space::new().width(Length::Fill),
-                text(today_txt).size(11).color(theme::INK_DIM),
-            ]
-            .spacing(7)
-            .align_y(Alignment::Center),
-        ]
-        .spacing(8);
-
-        if !self.snapshot.launchers.is_empty() {
-            let mut chips_row = Row::new().spacing(6);
-            for (idx, l) in self.snapshot.launchers.iter().take(4).enumerate() {
-                let _ = idx;
-                chips_row = chips_row.push(
-                    button(
-                        row![self.mascot(&l.mascot, 1.0), text(l.name.clone()).size(11)]
-                            .spacing(5)
-                            .align_y(Alignment::Center),
-                    )
-                    .padding([3, 8])
-                    .style(theme::chip_btn_style(false))
-                    .on_press(Message::LaunchAgent(l.id.clone())),
-                );
-            }
-            inner = inner.push(chips_row);
-
-            if self.snapshot.launchers.len() > 4 {
-                let mut chips_row2 = Row::new().spacing(6);
-                for l in self.snapshot.launchers.iter().skip(4).take(4) {
-                    chips_row2 = chips_row2.push(
-                        button(
-                            row![self.mascot(&l.mascot, 1.0), text(l.name.clone()).size(11)]
-                                .spacing(5)
-                                .align_y(Alignment::Center),
-                        )
-                        .padding([3, 8])
-                        .style(theme::chip_btn_style(false))
-                        .on_press(Message::LaunchAgent(l.id.clone())),
-                    );
-                }
-                inner = inner.push(chips_row2);
-            }
-        }
-
-        if let Some(last) = self.snapshot.recent.first() {
-            let tag = "standby_last".to_string();
-            let right_txt = if self.copied_tag.as_deref() == Some("standby_last") {
-                s.copied.to_string()
-            } else {
-                format!("{} · {}", last.agent, last.ago)
-            };
-            let right_col = if self.copied_tag.as_deref() == Some("standby_last") {
-                theme::GREEN_OK
-            } else {
-                theme::INK_FAINT
-            };
-            let row_btn = button(
-                row![
-                    self.mascot(&last.mascot, 1.0),
-                    text(last.title.clone()).size(11).color(theme::INK_DIM),
-                    Space::new().width(Length::Fill),
-                    text(right_txt).size(10).color(right_col),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-            )
-            .padding([5, 6])
-            .width(Length::Fill)
-            .style(theme::row_btn_style());
-
-            let row_btn = if !last.resume_cmd.is_empty() {
-                row_btn.on_press(Message::CopyCmd(last.resume_cmd.clone(), tag))
-            } else {
-                row_btn.on_press(Message::SetTab(Tab::History))
-            };
-            inner = inner.push(row_btn);
-        }
-
-        container(inner)
-            .padding(11)
-            .width(Length::Fill)
-            .style(theme::card_style(None, false))
-            .into()
     }
 
     fn view_agent_card<'a>(&'a self, s: &i18n::Strings, a: &'a AgentGroup) -> Element<'a, Message> {
@@ -1173,18 +1075,19 @@ fn mascot_portrait(frame: &[[u8; 4]]) -> (ImageHandle, f32, f32) {
 
 impl Icons {
     fn new() -> Self {
-        // 11 x 11 gear with eight teeth and a hole in the middle.
+        // 11 x 11 sliders: three tracks with a knob each, the usual sign
+        // for "adjust".
         const GEAR: [&str; 11] = [
+            "..###......",
+            "###########",
+            "..###......",
+            "...........",
+            "......###..",
+            "###########",
+            "......###..",
+            "...........",
             "....###....",
-            ".#..###..#.",
-            "..#######..",
-            "..##...##..",
-            "####...####",
-            "####...####",
-            "####...####",
-            "..##...##..",
-            "..#######..",
-            ".#..###..#.",
+            "###########",
             "....###....",
         ];
         // 11 x 11 close cross, two pixels thick.

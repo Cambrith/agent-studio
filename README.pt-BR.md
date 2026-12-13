@@ -45,9 +45,9 @@ Cada agente aprovado ocupa sua **mesa fixa reservada** da esquerda para a direit
 | Mascote | Mesa | Agente | Sinal Real Monitorado | Rotina Calma no Estúdio |
 |---|---|---|---|---|
 | <img src="assets/mascots/claude.png" width="38" alt="Mascote Claude" /> | **Mesa 1** | **Claude** *(Code e Desktop)* | `~/.claude/sessions/<pid>.json` + `.jsonl` | Rabisca na mesa (`Sketch`), toma café (`Sip`), lê na estante (`Read`), pensa no tapete (`Ponder`), observa a janela (`Look`) |
-| <img src="assets/mascots/antigravity.png" width="38" alt="Mascote Antigravity" /> | **Mesa 2** | **Antigravity** | `conversation_summaries.db` + locks de presença + transcripts | Levita em gravidade zero (`Hover`), orbita a própria mesa (`Orbit`), olha as estrelas na janela (`Stargaze`), rega a planta (`Water`) |
+| <img src="assets/mascots/antigravity.png" width="38" alt="Mascote Antigravity" /> | **Mesa 2** | **Antigravity** | `conversation_summaries.db` + locks de presença + transcripts | Flutua acima do chão (`Hover`), circula a própria mesa (`Orbit`), olha pela janela (`Stargaze`), rega a planta (`Water`) |
 | <img src="assets/mascots/codex.png" width="38" alt="Mascote Codex" /> | **Mesa 3** | **Codex** *(CLI / App / Ext)* | Rollouts `~/.codex/sessions` + `state_5.sqlite` | Compila com código em cascata (`Compile`), cochila na mesa (`Nap`), se alonga (`Stretch`), escaneia os manuais (`ScanShelf`) |
-| <img src="assets/mascots/cursor.png" width="38" alt="Mascote Cursor" /> | **Mesa 4** | **Cursor** *(App Oficial e Agent CLI)* | Árvore de processos (`cursor`, `cursor-agent`, `agent`) + transcripts | Mascote limpo de dois olhos; corre pelo tapete (`DashPace`), faz varredura a laser (`LaserScan`), lê na estante (`Read`), toma café (`Sip`) |
+| <img src="assets/mascots/cursor.png" width="38" alt="Mascote Cursor" /> | **Mesa 4** | **Cursor** *(App Oficial e Agent CLI)* | Árvore de processos (`cursor`, `cursor-agent`, `agent`) + transcripts | Mascote limpo de dois olhos; corre pelo tapete (`DashPace`), observa o estúdio (`LaserScan`), lê na estante (`Read`), toma café (`Sip`) |
 | <img src="assets/mascots/copilot.png" width="38" alt="Mascote GitHub Copilot" /> | **Mesa 5** | **GitHub Copilot** *(Desktop e CLI)* | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | Paleta monocromática fiel à logo oficial; varredura de radar (`RadarPing`), dança (`Dance`), comemora (`Cheer`), rega a planta (`Water`) |
 
 ---
@@ -116,8 +116,8 @@ Quando o instalador terminar, deixe marcada a opção **Run AgentStudio** e cliq
 
 - **Ele fica na área de trabalho.** Fica atrás das outras janelas, continua visível quando você aperta `Win+D` ou clica em **Mostrar área de trabalho**, e não ocupa botão na barra de tarefas. A cada dois segundos ele confere se continua na área de trabalho, então reinícios do Explorer e apps de papel de parede animado (como o Lively Wallpaper) não o escondem.
 - **Mover:** segure o widget em qualquer ponto fora dos botões e arraste para qualquer lugar da área de trabalho. **Redimensionar:** arraste a alça no canto inferior direito. Posição e tamanho ficam salvos para a próxima vez.
-- **Layout minimalista:** uma linha fina no topo reúne as abas **Estúdio** e **Histórico** à esquerda e o status, a engrenagem e o `×` à direita. Abaixo dela, o estúdio fica em um quadro próprio e, embaixo, uma lista separada mostra cada agente que está trabalhando, uma linha para cada com o seu mascote, então todos aparecem sem rolar. Clique em uma linha para ver detalhes como o checklist e o comando para retomar a sessão. A aba Histórico também mostra o mascote de cada agente ao lado das suas sessões.
-- **Ajustes:** clique na engrenagem no canto superior direito; clique de novo para voltar. Os ajustes são salvos automaticamente.
+- **Layout minimalista:** uma linha fina no topo reúne as abas **Estúdio** e **Histórico** à esquerda e o status, o ícone de ajustes (três controles deslizantes) e o `×` à direita. Abaixo dela, o estúdio fica em um quadro próprio e, embaixo, uma lista separada mostra cada agente que está trabalhando, uma linha para cada com o seu mascote, então todos aparecem sem rolar. Clique em uma linha para ver detalhes como o checklist e o comando para retomar a sessão. Quando ninguém está trabalhando, a aba Estúdio mostra só o estúdio; as sessões anteriores, com o mascote de cada agente, ficam na aba **Histórico**.
+- **Ajustes:** clique no ícone de ajustes (três controles deslizantes) no canto superior direito; clique de novo para voltar. Os ajustes são salvos automaticamente.
 - **Idioma:** em **Ajustes > Idioma**, escolha **English** ou **Português (BR)**. **Auto** segue o idioma de exibição do Windows. Esses são os dois idiomas suportados por enquanto.
 - **Fechar:** clique no `×` no canto superior direito. Para abrir de novo, use o menu Iniciar ou o atalho da área de trabalho. Abrir com ele já aberto não cria uma segunda cópia.
 - **Inicia com o Windows:** ligado por padrão, então o widget volta depois de reiniciar o PC. Desligue em **Ajustes > Iniciar com o Windows**.
@@ -182,7 +182,7 @@ flowchart LR
 |---|---|---|
 | [`crates/agent-core`](crates/agent-core) | Detectores e CLI | Árvore de processos `sysinfo`, SQLite WAL embutido (`rusqlite`), tail incremental JSONL, i18n EN/PT-BR e testes de integração |
 | [`crates/agent-studio`](crates/agent-studio) | Motor 16-bit | Canvas RGBA puro (`176x68` nativos), escala inteira exata, ordenação Y em 4 camadas, `StudioSim` |
-| [`crates/agent-app`](crates/agent-app) | GUI nativa + exportação | `iced 0.14` (`wgpu` / `tiny-skia`), abas `Estúdio` e `Histórico`, tela de `Ajustes` pela engrenagem, troca ao vivo EN/PT-BR e exportadores `--snapshot-demo` |
+| [`crates/agent-app`](crates/agent-app) | GUI nativa + exportação | `iced 0.14` (`wgpu` / `tiny-skia`), abas `Estúdio` e `Histórico`, tela de `Ajustes` pelo ícone de controles deslizantes, troca ao vivo EN/PT-BR e exportadores `--snapshot-demo` |
 | [`packaging/`](packaging) e [`.github/`](.github) | CI e empacotamento | CI no Windows (`windows-latest` com smoke tests dos binários), o modelo do instalador NSIS e o workflow de release com `cargo-packager` para tags `v*` |
 | [`scripts/generate_media.py`](scripts/generate_media.py) | Mídia reprodutível | Gera todas as imagens brutas, miniaturas dos mascotes, GIFs, card social e vídeo HD MP4 direto do binário release |
 

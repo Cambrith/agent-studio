@@ -387,11 +387,7 @@ fn build_mascot(
             (idle, walk, work, sleep, jump)
         }
         AnimStyle::AntigravityFloat => {
-            // Antigravity: weightless float bob in idle, thruster cyan boot glint in jump, swift work
-            let mut thrust = base;
-            let cyan = hex("#67e8f9");
-            set_if_opaque(&mut thrust, 3, 13, cyan);
-            set_if_opaque(&mut thrust, 12, 13, cyan);
+            // Antigravity: weightless float bob in idle, calm typing, no glints
             let idle = vec![
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
                 compose(&base, legs_y, 0, -1, None, &groups, &[]),
@@ -404,19 +400,15 @@ fn build_mascot(
             ];
             let walk = vec![
                 compose(&base, legs_y, 0, -1, Some(0), &groups, &[]),
-                compose(&thrust, legs_y, 0, -1, None, &groups, &[]),
+                compose(&base, legs_y, 0, -1, None, &groups, &[]),
                 compose(&base, legs_y, 0, -1, Some(1), &groups, &[]),
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
             ];
-            let mut h_l_cyan = h_l.clone();
-            h_l_cyan.push((5, 9, cyan));
-            let mut h_r_cyan = h_r.clone();
-            h_r_cyan.push((10, 9, cyan));
             let work = vec![
-                compose(&base, legs_y, 1, 0, None, &groups, &h_l_cyan),
-                compose(&base, legs_y, 1, 0, None, &groups, &h_r_cyan),
-                compose(&thrust, legs_y, 0, 0, None, &groups, &h_l_cyan),
-                compose(&closed, legs_y, 1, 0, None, &groups, &h_r_cyan),
+                compose(&base, legs_y, 1, 0, None, &groups, &h_l),
+                compose(&base, legs_y, 1, 0, None, &groups, &h_r),
+                compose(&base, legs_y, 0, 0, None, &groups, &h_l),
+                compose(&closed, legs_y, 1, 0, None, &groups, &h_r),
             ];
             let sleep = vec![
                 compose(&closed, legs_y, 1, 0, None, &groups, &[]),
@@ -426,8 +418,8 @@ fn build_mascot(
             ];
             let jump = vec![
                 compose(&base, legs_y, 1, 0, None, &groups, &[]),
-                compose(&thrust, legs_y, 0, -1, None, &groups, &[]),
-                compose(&thrust, legs_y, 0, -2, None, &groups, &[]),
+                compose(&base, legs_y, 0, -1, None, &groups, &[]),
+                compose(&base, legs_y, 0, -2, None, &groups, &[]),
                 compose(&base, legs_y, 0, -1, None, &groups, &[]),
             ];
             (idle, walk, work, sleep, jump)

@@ -45,9 +45,9 @@ Each approved coding agent occupies a **reserved fixed desk** (left to right) an
 | Mascot | Desk | Agent | Signal Detected | Calm Idle Routine |
 |---|---|---|---|---|
 | <img src="assets/mascots/claude.png" width="38" alt="Claude pixel mascot" /> | **Desk 1** | **Claude** *(Code & Desktop)* | `~/.claude/sessions/<pid>.json` + `.jsonl` | Sketches at desk (`Sketch`), sips coffee (`Sip`), reads bookshelf (`Read`), ponders on the rug (`Ponder`), gazes out window (`Look`) |
-| <img src="assets/mascots/antigravity.png" width="38" alt="Antigravity pixel mascot" /> | **Desk 2** | **Antigravity** | `conversation_summaries.db` + presence locks + transcripts | Levitates in zero gravity (`Hover`), orbits its desk (`Orbit`), stargazes at the window (`Stargaze`), waters plant (`Water`) |
+| <img src="assets/mascots/antigravity.png" width="38" alt="Antigravity pixel mascot" /> | **Desk 2** | **Antigravity** | `conversation_summaries.db` + presence locks + transcripts | Floats above the floor (`Hover`), circles its desk (`Orbit`), looks out the window (`Stargaze`), waters plant (`Water`) |
 | <img src="assets/mascots/codex.png" width="38" alt="Codex pixel mascot" /> | **Desk 3** | **Codex** *(CLI / App / Ext)* | `~/.codex/sessions` rollouts + `state_5.sqlite` | Runs cascading compiles (`Compile`), naps at desk (`Nap`), stretches (`Stretch`), scans the manuals (`ScanShelf`) |
-| <img src="assets/mascots/cursor.png" width="38" alt="Cursor pixel mascot" /> | **Desk 4** | **Cursor** *(App & Agent CLI)* | Process tree (`cursor`, `cursor-agent`, `agent`) + transcripts | Clean two-eyed mascot; dashes across the rug (`DashPace`), laser scans (`LaserScan`), reads bookshelf (`Read`), sips coffee (`Sip`) |
+| <img src="assets/mascots/cursor.png" width="38" alt="Cursor pixel mascot" /> | **Desk 4** | **Cursor** *(App & Agent CLI)* | Process tree (`cursor`, `cursor-agent`, `agent`) + transcripts | Clean two-eyed mascot; dashes across the rug (`DashPace`), looks around the room (`LaserScan`), reads bookshelf (`Read`), sips coffee (`Sip`) |
 | <img src="assets/mascots/copilot.png" width="38" alt="GitHub Copilot pixel mascot" /> | **Desk 5** | **GitHub Copilot** *(Desktop & CLI)* | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | Monochrome aviator palette matched to the official logo; radar sweeps (`RadarPing`), dances (`Dance`), cheers (`Cheer`), waters plant (`Water`) |
 
 ---
@@ -116,8 +116,8 @@ When the installer finishes, leave **Run AgentStudio** checked and click **Finis
 
 - **It lives on the desktop.** It stays behind your other windows, it stays visible when you press `Win+D` or click **Show desktop**, and it has no taskbar button. It checks every two seconds that it is still on the desktop, so Explorer restarts and animated wallpaper apps (such as Lively Wallpaper) do not hide it.
 - **Move it:** hold the widget anywhere outside its buttons and drag it to any spot on your desktop. **Resize it:** drag the grip in the bottom right corner. Position and size are saved for the next start.
-- **Minimal layout:** one slim row at the top holds the **Studio** and **History** tabs on the left and the status, the gear icon and `×` on the right. Below it, the studio sits in its own frame, and under it a separate list shows each agent that is working, one line each with its mascot, so they all show without scrolling. Click a line to see details such as the checklist and the resume command. The History tab also shows each agent's mascot next to its sessions.
-- **Settings:** click the gear icon in the top right corner; click it again to go back. Settings are saved automatically.
+- **Minimal layout:** one slim row at the top holds the **Studio** and **History** tabs on the left and the status, the settings icon (three sliders) and `×` on the right. Below it, the studio sits in its own frame, and under it a separate list shows each agent that is working, one line each with its mascot, so they all show without scrolling. Click a line to see details such as the checklist and the resume command. When nobody is working, the Studio tab shows only the studio; past sessions, with each agent's mascot, are in the **History** tab.
+- **Settings:** click the settings icon (three sliders) in the top right corner; click it again to go back. Settings are saved automatically.
 - **Language:** in **Settings > Language**, choose **English** or **Português (BR)**. **Auto** follows the Windows display language. These are the two languages supported for now.
 - **Close it:** click the `×` in the top right corner. Open it again from the Start menu or the desktop shortcut. Opening it while it is already running does not start a second copy.
 - **Starts with Windows:** on by default, so the widget is back after a restart. Turn it off in **Settings > Start with Windows**.
@@ -182,7 +182,7 @@ flowchart LR
 |---|---|---|
 | [`crates/agent-core`](crates/agent-core) | OS detectors & CLI | `sysinfo` process tree scanning, bundled `rusqlite` SQLite WAL readers, incremental JSONL tailing, EN/PT-BR i18n, integration tests |
 | [`crates/agent-studio`](crates/agent-studio) | 16-bit scene engine | Pure RGBA CPU canvas (`176x68` native), nearest-neighbor integer scaling, Y-sorted 4-layer depth, `StudioSim` |
-| [`crates/agent-app`](crates/agent-app) | Native GUI + exporters | `iced 0.14` (`wgpu` / `tiny-skia`), `Studio` / `History` tabs and a gear-icon `Settings` view, live EN/PT-BR switch, `--snapshot-demo` and frame exporters |
+| [`crates/agent-app`](crates/agent-app) | Native GUI + exporters | `iced 0.14` (`wgpu` / `tiny-skia`), `Studio` / `History` tabs and a `Settings` view behind the sliders icon, live EN/PT-BR switch, `--snapshot-demo` and frame exporters |
 | [`packaging/`](packaging) & [`.github/`](.github) | CI and packaging | Windows CI (`windows-latest` with release smoke tests), the NSIS installer template, and a `cargo-packager` release workflow for `v*` tags |
 | [`scripts/generate_media.py`](scripts/generate_media.py) | Reproducible visuals | Generates all mascot thumbnails, raw PNGs, animated GIFs, social preview, and HD MP4 video directly from the release binary |
 

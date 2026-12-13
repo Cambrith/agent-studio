@@ -128,7 +128,7 @@ impl StudioRenderer {
             } else if a.state.is_active() && a.at_desk() {
                 // Per-agent signature work spark rising beside monitor
                 let ph = (sim.tick / 2 + d * 2) % 8;
-                if ph < 4 {
+                if ph < 4 && a.agent_id != "antigravity" && a.agent_id != "cursor" {
                     let spark_col = match a.agent_id.as_str() {
                         "claude" => hex("#f3a688"),
                         "antigravity" => hex("#38bdf8"),
@@ -178,19 +178,6 @@ impl StudioRenderer {
         let px = actor.pos_x.round() as isize;
         let fy = actor.foot_y.round() as isize;
 
-        // Motion trail for hyper-fast Dash locomotion & DashPace
-        if actor.move_style == MoveStyle::Dash && (actor.moving || actor.act == IdleAct::DashPace) {
-            for (idx, &(tx, ty)) in actor.trail.iter().enumerate() {
-                let tpx = tx.round() as isize;
-                let tfy = ty.round() as isize;
-                if (tpx - px).abs() >= 1 || (tfy - fy).abs() >= 1 {
-                    let alpha = if idx == 0 { 115 } else { 55 };
-                    let ghost = [186, 230, 253, alpha];
-                    c.fill_rect(tpx - 2, tfy - 10, 4, 6, ghost);
-                }
-            }
-        }
-
         // Contact shadow under feet (shrinks gracefully when hovering/jumping high!)
         let is_hover = !actor.moving && actor.act == IdleAct::Hover;
         let shadow_half = if is_hover { 2 } else { 4 };
@@ -200,17 +187,6 @@ impl StudioRenderer {
         if !is_hover {
             for sx in (px - 3)..=(px + 3) {
                 c.set_px(sx, fy + 1, [4, 7, 15, 85]);
-            }
-        }
-
-        // Zero-G ground propulsion ring when hovering or gliding
-        if actor.move_style == MoveStyle::ZeroG && (actor.moving || actor.act == IdleAct::Hover) {
-            let pulse = (tick / 2) % 3;
-            let rw = if pulse == 0 { 3 } else { 2 };
-            for rx in (px - rw)..=(px + rw) {
-                if (rx - px).abs() != 1 || pulse != 1 {
-                    c.set_px(rx, fy + 1, [56, 189, 248, 175]);
-                }
             }
         }
 
@@ -385,37 +361,8 @@ impl StudioRenderer {
                         c.set_px(cx_p + 1, cy_p + 1, warm);
                     }
                 }
-                IdleAct::Hover => {
-                    // Two orbiting cyan/amber starlight particles around levitating Antigravity
-                    let offsets: [(isize, isize); 4] = [(-8, 6), (0, 2), (8, 6), (0, 11)];
-                    let p0 = offsets[(tick / 2) % 4];
-                    let p1 = offsets[(tick / 2 + 2) % 4];
-                    c.set_px(px + p0.0, top_y + p0.1, hex("#38bdf8"));
-                    c.set_px(px + p1.0, top_y + p1.1, hex("#fde047"));
-                }
-                IdleAct::Stargaze => {
-                    // Shimmering starlight near window glass
-                    let star = if (tick / 2).is_multiple_of(2) {
-                        hex("#fef08a")
-                    } else {
-                        hex("#7dd3fc")
-                    };
-                    c.set_px(px - 6, top_y - 1, star);
-                    c.set_px(px - 7, top_y, [star[0], star[1], star[2], 140]);
-                    c.set_px(px - 5, top_y, [star[0], star[1], star[2], 140]);
-                }
-                IdleAct::Orbit => {
-                    // Twin planetary pixels orbiting above head at desk
-                    let ox = match (tick / 2) % 4 {
-                        0 => -6,
-                        1 => 0,
-                        2 => 6,
-                        _ => 0,
-                    };
-                    let oy = if ((tick / 2) % 4) == 1 { -4 } else { -2 };
-                    c.set_px(px + ox, top_y + oy, hex("#60a5fa"));
-                    c.set_px(px - ox, top_y - oy - 3, hex("#c084fc"));
-                }
+                // Antigravity's float is shown by its lift alone; no particles.
+                IdleAct::Hover | IdleAct::Stargaze | IdleAct::Orbit => {}
                 IdleAct::Compile => {
                     // 3-column cascading emerald/cyan code droplets in front of Codex
                     for col_i in 0..3isize {
@@ -431,26 +378,8 @@ impl StudioRenderer {
                     c.fill_rect(px + 6, sy, 5, 1, hex("#4ade80"));
                     c.set_px(px + 5, sy, [74, 222, 128, 120]);
                 }
-                IdleAct::LaserScan => {
-                    // Silver-cyan wireframe brackets & sweeping scan pixel
-                    let bx = px + if actor.facing == FaceDir::Left { -8 } else { 5 };
-                    let by = top_y + 4;
-                    let ice = hex("#7dd3fc");
-                    c.set_px(bx, by, ice);
-                    c.set_px(bx + 1, by, ice);
-                    c.set_px(bx, by + 1, ice);
-                    c.set_px(bx + 4, by + 5, ice);
-                    c.set_px(bx + 3, by + 5, ice);
-                    c.set_px(bx + 4, by + 4, ice);
-                    let diag = (tick % 4) as isize;
-                    c.set_px(bx + 1 + diag, by + 1 + diag, hex("#f8fafc"));
-                }
-                IdleAct::DashPace => {
-                    // Crisp blinking caret alongside Cursor during dashes
-                    if (tick / 2).is_multiple_of(2) {
-                        c.fill_rect(px + 6, top_y + 3, 1, 3, hex("#f8fafc"));
-                    }
-                }
+                // Cursor's dashes and scans need no extra marks beside it.
+                IdleAct::LaserScan | IdleAct::DashPace => {}
                 IdleAct::RadarPing => {
                     // Expanding monochrome sonar ring pixels pulsing from Copilot's visor
                     let wave = (tick / 2) % 4;
