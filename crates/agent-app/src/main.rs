@@ -433,14 +433,15 @@ impl App {
         };
 
         // A thin scrollbar in its own gutter, so it never covers buttons.
-        let scroll = scrollable(body)
-            .height(Length::Fill)
-            .direction(scrollable::Direction::Vertical(
-                scrollable::Scrollbar::new()
-                    .width(3)
-                    .scroller_width(3)
-                    .spacing(4),
-            ));
+        let scroll =
+            scrollable(body)
+                .height(Length::Fill)
+                .direction(scrollable::Direction::Vertical(
+                    scrollable::Scrollbar::new()
+                        .width(3)
+                        .scroller_width(3)
+                        .spacing(4),
+                ));
         let content = column![header, scroll]
             .spacing(PAD)
             .padding(PAD)
