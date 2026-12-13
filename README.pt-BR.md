@@ -4,7 +4,7 @@
 
 [English](README.md) | **Português (Brasil)**
 
-**Widget de área de trabalho leve, multiplataforma e com estúdio pixel-art 16-bit que monitora agentes de IA locais de forma determinística, sem falsos positivos.**
+**Widget de área de trabalho leve com estúdio pixel-art 16-bit para agentes de IA locais. Monitoramento determinístico a partir de sinais reais de sessão (JSONL, SQLite, travas), sem adivinhar por CPU.**
 
 [![CI](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
@@ -33,6 +33,7 @@ O AgentStudio lê arquivos locais de sessão, bancos de estado, locks de presen�
 - **Estado exato de cada agente:** Separa edição de arquivos, leitura, execução de comandos, raciocínio, espera por aprovação e repouso sem exibir títulos de conversas antigas como tarefa ativa.
 - **Estúdio pixel-art 16-bit (`176x68` em escala 2x):** Reserva uma mesa fixa para cada agente oficial, com spritesheets próprias, rotinas sem sobreposição e iluminação da janela sincronizada com o horário do dia.
 - **Cartões ao vivo e histórico isolado:** Mostra ferramentas em uso, checklist de etapas, comando de retomada (`--resume`), contagem de subagentes e histórico separado do estado atual.
+- **Testes de regressão dos detectores:** [`crates/agent-core/tests/detector_tests.rs`](crates/agent-core/tests/detector_tests.rs) tem 6 testes de integração que criam arquivos reais de fixture (bancos SQLite, transcripts JSONL, arquivos de sessão) e conferem cada adaptador: títulos antigos do Antigravity nunca aparecem como trabalho ativo, Claude CLI e Desktop coexistem e uma interrupção limpa o estado, o Codex ignora o app server, Cursor CLI e IDE não mostram turnos encerrados como ativos, e o Copilot detecta espera por aprovação e fim de turno. [`crates/agent-studio/tests/studio_tests.rs`](crates/agent-studio/tests/studio_tests.rs) soma 6 testes de ordem das mesas, travas das estações e renderização. Os 12 rodam a cada push no CI em Windows, macOS e Linux.
 - **Interface bilíngue e modo CLI:** Workspace nativo em Rust puro com troca instantânea `PT-BR` / `EN` e binário `agent-core-cli` para exportar JSON para `Waybar`, `tmux`, widgets e scripts.
 
 ---

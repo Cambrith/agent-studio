@@ -4,7 +4,7 @@
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-**Lightweight, cross-platform desktop widget and 16-bit pixel-art studio that monitors local AI coding agents deterministically, with zero false positives.**
+**Lightweight desktop widget and 16-bit pixel-art studio for local AI coding agents. Deterministic monitoring from real local session signals (JSONL, SQLite, file locks), without CPU guesswork.**
 
 [![CI](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
@@ -33,6 +33,7 @@ AgentStudio reads local session files, databases, file locks, and process trees 
 - **Exact live state per agent:** Separates active file edits, file reads, command execution, reasoning, approval waits, and idle standby cleanly without showing old conversation titles as active tasks.
 - **16-bit pixel-art studio (`176x68` scaled 2x):** Gives each approved agent a fixed desk, custom spritesheet animations, non-overlapping floor routines, and automatic time-of-day window lighting.
 - **Native session cards and history:** Inspect active tools, checklist progress, resume commands, subagent counts, and past sessions cleanly separated from live work.
+- **Detector regression tests:** [`crates/agent-core/tests/detector_tests.rs`](crates/agent-core/tests/detector_tests.rs) has 6 integration tests that build real fixture files (SQLite databases, JSONL transcripts, session files) and check each adapter: stale Antigravity titles never leak as active work, Claude CLI and Desktop coexist and an interrupt clears state, Codex ignores its app server, Cursor CLI and IDE do not report finished turns as active, and Copilot detects approval waits and turn ends. [`crates/agent-studio/tests/studio_tests.rs`](crates/agent-studio/tests/studio_tests.rs) adds 6 tests for desk order, station locks, and rendering. All 12 run on every push in CI on Windows, macOS, and Linux.
 - **Bilingual UI & headless CLI:** Built as a pure-Rust native workspace (`EN` / `PT-BR` live toggle) alongside `agent-core-cli` for JSON bar integrations (`Waybar`, `tmux`, Plasma widgets, scripts).
 
 ---
