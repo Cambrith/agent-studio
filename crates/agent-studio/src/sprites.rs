@@ -542,23 +542,24 @@ fn build_mascot(
             (idle, walk, work, sleep, jump)
         }
         AnimStyle::CopilotAviator => {
-            // Copilot: gleaming cobalt goggles shimmer + happy bright "^ ^" eyes in jump/cheer
+            // Copilot: monochrome charcoal/white aviator goggles shimmer + cheerful expression
             let mut gleam = base;
-            let g_hi = hex("#f8fafc");
-            set_if_opaque(&mut gleam, 4, 3, g_hi);
+            let g_hi = hex("#ffffff");
+            set_if_opaque(&mut gleam, 4, 2, g_hi);
+            set_if_opaque(&mut gleam, 10, 2, g_hi);
+            set_if_opaque(&mut gleam, 5, 3, g_hi);
             set_if_opaque(&mut gleam, 11, 3, g_hi);
 
             let mut happy = base;
-            let visor = hex("#0b1020");
-            let glow = hex("#a5f3fc");
-            happy[7][5] = visor;
-            happy[7][6] = visor;
-            happy[7][9] = visor;
-            happy[7][10] = visor;
-            happy[6][5] = glow;
-            happy[6][6] = glow;
-            happy[6][9] = glow;
-            happy[6][10] = glow;
+            let white = hex("#f6f8fa");
+            let eye = hex("#1f2328");
+            let cheek = hex("#d0d7de");
+            happy[6][6] = eye;
+            happy[6][9] = eye;
+            happy[7][6] = white;
+            happy[7][9] = white;
+            happy[7][4] = cheek;
+            happy[7][11] = cheek;
 
             let idle = vec![
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
@@ -867,55 +868,41 @@ pub fn build_library() -> HashMap<&'static str, MascotSprites> {
         ),
     );
 
-    // 5. GitHub Copilot (violet helmet, cobalt aviator goggles, cyan eyes, mint-teal body)
+    // 5. GitHub Copilot (monochrome GitHub charcoal helmet, white goggles/face, dark pill eyes)
     m.insert(
         "copilot",
         build_mascot(
             parse_grid(
                 &[
-                    "....KKKKKKKK....",
-                    "..KKLLPPPPPLKK..",
-                    ".KBBBBBKKBBBBBK.",
-                    ".KBWGGBKKBWGGBK.",
-                    ".KBBBBBKKBBBBBK.",
-                    "KPKVVVVVVVVVVKPK",
-                    "KDKVVEEVVEEVVKDK",
-                    "KDKVVEEVVEEVVKDK",
-                    ".KPVVVVVVVVVVPK.",
-                    "..KKPPPPPPPPKK..",
-                    "...KKTTTTTTKK...",
-                    "....KTMMMMTK....",
-                    "....KMMMMMMK....",
-                    "....KSSKKSSK....",
-                    "....KMM..MMK....",
+                    "....SSSSSSSS....",
+                    "..SSDDDDDDDDSS..",
+                    ".SDWWWWDDWWWWDS.",
+                    ".SDHWWLDDHWWLDS.",
+                    ".SDDDDDWWDDDDDS.",
+                    "SDDWWWWWWWWWWDDS",
+                    "SDDWWWDWWDWWWDDS",
+                    "SDDWWWDWWDWWWDDS",
+                    "SDDWLWWWWWWLWDDS",
+                    ".SSDDDDDDDDDDSS.",
+                    "...KKLLLLLLKK...",
+                    "....KLWWWWLK....",
+                    "....KLLMMLLK....",
+                    "....KDDKKDDK....",
+                    "....KLL..LLK....",
                     "....KKK..KKK....",
                 ],
                 &[
-                    ('K', hex("#130b2e")),
-                    ('L', hex("#c4b5fd")),
-                    ('P', hex("#8b5cf6")),
-                    ('D', hex("#5b21b6")),
-                    ('B', hex("#4f46e5")),
-                    ('G', hex("#1e1b4b")),
-                    ('W', hex("#e0e7ff")),
-                    ('V', hex("#0b1020")),
-                    ('E', hex("#67e8f9")),
-                    ('T', hex("#6ee7b7")),
-                    ('M', hex("#2dd4bf")),
-                    ('S', hex("#0d9488")),
+                    ('K', hex("#0d1117")),
+                    ('D', hex("#1f2328")),
+                    ('S', hex("#424a53")),
+                    ('M', hex("#6e7781")),
+                    ('L', hex("#d0d7de")),
+                    ('W', hex("#f6f8fa")),
+                    ('H', hex("#ffffff")),
                 ],
             ),
             14,
-            &[
-                (5, 6),
-                (6, 6),
-                (9, 6),
-                (10, 6),
-                (5, 7),
-                (6, 7),
-                (9, 7),
-                (10, 7),
-            ],
+            &[(6, 6), (9, 6), (6, 7), (9, 7)],
             FaceDir::Front,
             AnimStyle::CopilotAviator,
         ),

@@ -75,7 +75,7 @@ impl StudioRenderer {
                 let col = match a.act {
                     IdleAct::Compile => [20, 83, 45, 190],
                     IdleAct::Orbit => [30, 64, 175, 185],
-                    IdleAct::Cheer => [17, 94, 89, 185],
+                    IdleAct::Cheer => [50, 56, 63, 185],
                     _ => [30, 58, 95, 160],
                 };
                 c.fill_rect(cx - 4, 24, 8, 6, col);
@@ -136,9 +136,9 @@ impl StudioRenderer {
                         "cursor" => hex("#e2e8f0"),
                         "copilot" => {
                             if (sim.tick / 3).is_multiple_of(2) {
-                                hex("#6ee7b7")
+                                hex("#f6f8fa")
                             } else {
-                                hex("#c4b5fd")
+                                hex("#8b949e")
                             }
                         }
                         _ => state_rgba(a.state),
@@ -334,7 +334,7 @@ impl StudioRenderer {
                         hex("#60a5fa"),
                         hex("#fbbf24"),
                         hex("#a78bfa"),
-                        hex("#2dd4bf"),
+                        hex("#d0d7de"),
                     ][actor.desk_idx % 5];
                     c.fill_rect(bx, by, 5, 4, cover);
                     c.fill_rect(bx + 2, by, 1, 4, [248, 250, 252, 215]);
@@ -456,15 +456,15 @@ impl StudioRenderer {
                     }
                 }
                 IdleAct::RadarPing => {
-                    // Expanding sonar ring pixels pulsing from Copilot's aviator visor
+                    // Expanding monochrome sonar ring pixels pulsing from Copilot's visor
                     let wave = (tick / 2) % 4;
                     let dir: isize = if actor.facing == FaceDir::Left { -1 } else { 1 };
                     let rx = px + dir * (6 + wave as isize * 2);
                     let ry = top_y + 4;
                     let col = if wave < 2 {
-                        hex("#67e8f9")
+                        hex("#ffffff")
                     } else {
-                        hex("#c4b5fd")
+                        hex("#8b949e")
                     };
                     let alpha = (230 - wave * 50) as u8;
                     c.set_px(rx, ry - 1, [col[0], col[1], col[2], alpha]);
@@ -472,18 +472,18 @@ impl StudioRenderer {
                     c.set_px(rx, ry + 1, [col[0], col[1], col[2], alpha]);
                 }
                 IdleAct::Cheer => {
-                    // Mint-teal and violet celebration confetti sparks
+                    // Crisp silver & white celebration sparkles
                     let pop = ((tick / 2) % 3) as isize;
-                    c.set_px(px - 6 - pop, top_y + 1 - pop, hex("#6ee7b7"));
-                    c.set_px(px + 6 + pop, top_y + 1 - pop, hex("#c4b5fd"));
-                    c.set_px(px - 5, top_y - 2 - pop, hex("#67e8f9"));
-                    c.set_px(px + 5, top_y - 2 - pop, hex("#fde047"));
+                    c.set_px(px - 6 - pop, top_y + 1 - pop, hex("#ffffff"));
+                    c.set_px(px + 6 + pop, top_y + 1 - pop, hex("#d0d7de"));
+                    c.set_px(px - 5, top_y - 2 - pop, hex("#f6f8fa"));
+                    c.set_px(px + 5, top_y - 2 - pop, hex("#8b949e"));
                 }
                 IdleAct::Dance => {
                     // Floating 3x4 pixel musical note above Copilot / dancers
                     let nx = px + 5;
                     let ny = top_y - 3 - ((tick / 2) % 3) as isize;
-                    let note = hex("#6ee7b7");
+                    let note = hex("#f6f8fa");
                     c.set_px(nx + 1, ny, note);
                     c.set_px(nx + 2, ny, note);
                     c.set_px(nx + 1, ny + 1, note);

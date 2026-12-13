@@ -1014,6 +1014,38 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         &out_dir.join("demo_anchors_all.png"),
     )?;
 
+    // 4. All 4 time-of-day periods (Morning, Afternoon, Dusk, Night) from real engine
+    for (period, fname) in [
+        (DayPeriod::Morning, "day_morning.png"),
+        (DayPeriod::Afternoon, "day_afternoon.png"),
+        (DayPeriod::Dusk, "day_dusk.png"),
+        (DayPeriod::Night, "day_night.png"),
+    ] {
+        save_scaled_png(
+            &renderer.render_rgba(&sim_work, period),
+            2,
+            &out_dir.join(fname),
+        )?;
+    }
+
+    // 5. Authentic 6x mascot portraits from sprites::build_library()
+    let lib = agent_studio::sprites::build_library();
+    let scale = 6u32;
+    for id in ["claude", "antigravity", "codex", "cursor", "copilot"] {
+        let frame = &lib[id].idle[0];
+        let w = 16 * scale;
+        let h = 18 * scale;
+        let mut img = ::image::ImageBuffer::new(w, h);
+        for y in 0..h {
+            for x in 0..w {
+                let px = frame[(y / scale) as usize * 16 + (x / scale) as usize];
+                img.put_pixel(x, y, ::image::Rgba(px));
+            }
+        }
+        img.save(out_dir.join(format!("mascot_{id}.png")))
+            .map_err(|e| e.to_string())?;
+    }
+
     export_app_icons(out_dir)?;
     Ok(())
 }
@@ -1033,20 +1065,18 @@ fn export_gif_frames(out_dir: &Path) -> Result<(), String> {
     ];
     sim.sync_agents(&phase_one);
 
-    // Warm up until Antigravity begins walking across the floor
     for _ in 0..24 {
         sim.step();
     }
 
-    // 48 frames stepped by 2 simulation ticks (~6s animated loop at ~8 fps)
-    for frame_idx in 0..48usize {
-        if frame_idx == 24 {
-            // Transition states mid-loop so viewers see live task updates & coffee/plant activity
+    // 60 frames stepped by 2 simulation ticks (~7.5s animated showcase)
+    for frame_idx in 0..60usize {
+        if frame_idx == 28 {
             let phase_two = vec![
                 make_demo_group("claude", AgentState::Idle),
                 make_demo_group("antigravity", AgentState::Wait),
-                make_demo_group("codex", AgentState::Think),
-                make_demo_group("cursor", AgentState::Edit),
+                make_demo_group("codex", AgentState::Idle),
+                make_demo_group("cursor", AgentState::Idle),
                 make_demo_group("copilot", AgentState::Idle),
             ];
             sim.sync_agents(&phase_two);
@@ -1055,6 +1085,38 @@ fn export_gif_frames(out_dir: &Path) -> Result<(), String> {
         sim.step();
         save_scaled_png(
             &renderer.render_rgba(&sim, DayPeriod::Night),
+            3,
+            &out_dir.join(format!("frame_{frame_idx:03}.png")),
+        )?;
+    }
+
+    Ok(())
+}
+
+fn export_idle_gif_frames(out_dir: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
+    let renderer = StudioRenderer::new();
+    let mut sim = StudioSim::with_seed(9090);
+
+    let all_idle = vec![
+        make_demo_group("claude", AgentState::Idle),
+        make_demo_group("antigravity", AgentState::Idle),
+        make_demo_group("codex", AgentState::Idle),
+        make_demo_group("cursor", AgentState::Idle),
+        make_demo_group("copilot", AgentState::Idle),
+    ];
+    sim.sync_agents(&all_idle);
+
+    for _ in 0..32 {
+        sim.step();
+    }
+
+    // 60 frames showcasing unique organic idle choreography across all 5 mascots
+    for frame_idx in 0..60usize {
+        sim.step();
+        sim.step();
+        save_scaled_png(
+            &renderer.render_rgba(&sim, DayPeriod::Dusk),
             3,
             &out_dir.join(format!("frame_{frame_idx:03}.png")),
         )?;
@@ -1097,6 +1159,18 @@ fn main() -> iced::Result {
             std::process::exit(1);
         }
         println!("GIF frames saved to {}", dir.display());
+        return Ok(());
+    }
+    if let Some(pos) = args.iter().position(|a| a == "--export-idle-gif-frames") {
+        let dir = args
+            .get(pos + 1)
+            .map(Path::new)
+            .unwrap_or_else(|| Path::new("/tmp/agent-studio-idle-frames"));
+        if let Err(e) = export_idle_gif_frames(dir) {
+            eprintln!("idle gif frame export error: {e}");
+            std::process::exit(1);
+        }
+        println!("Idle GIF frames saved to {}", dir.display());
         return Ok(());
     }
     if let Some(pos) = args.iter().position(|a| a == "--snapshot-demo") {
