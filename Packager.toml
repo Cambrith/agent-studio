@@ -1,0 +1,41 @@
+name = "agent-studio"
+productName = "AgentStudio"
+version = "0.1.0"
+identifier = "io.github.cambrith.agent-studio"
+publisher = "Cambrith"
+description = "Universal pixel-art desktop studio and deterministic status monitor for local AI coding agents"
+homepage = "https://github.com/Cambrith/agent-studio"
+licenseFile = "LICENSE"
+icons = [
+    "assets/icons/icon_32.png",
+    "assets/icons/icon_128.png",
+    "assets/icons/icon_256.png",
+]
+outDir = "dist"
+
+binaries = [
+    { path = "agent-studio", main = true },
+    { path = "agent-core-cli", main = false },
+]
+
+beforePackagingCommand = "cargo build --release --workspace"
+
+[linux]
+formats = ["deb", "rpm", "appimage"]
+desktopTemplate = "packaging/linux/agent-studio.desktop"
+
+[linux.deb]
+section = "utils"
+priority = "optional"
+depends = ["libxkbcommon0", "libwayland-client0"]
+
+[linux.rpm]
+release = "1"
+depends = ["libxkbcommon", "wayland-client"]
+
+[mac]
+formats = ["dmg", "app"]
+minimumSystemVersion = "12.0"
+
+[windows]
+formats = ["nsis", "wix"]

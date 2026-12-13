@@ -1,0 +1,54 @@
+name: Bug Report
+description: Report incorrect agent status detection, visual glitches, or OS-specific issues
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue. Please include details so it can be reproduced cleanly.
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Linux (.deb / Ubuntu / Debian)
+        - Linux (.rpm / Fedora / openSUSE)
+        - Linux (Arch)
+        - Linux (Gentoo)
+        - Linux (Other / AppImage)
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Windows
+        - BSD
+    validations:
+      required: true
+
+  - type: input
+    id: desktop
+    attributes:
+      label: Desktop Environment / Display Server (if Linux/BSD)
+      placeholder: "e.g. KDE Plasma 6 (Wayland), GNOME 47 (X11), Hyprland"
+
+  - type: input
+    id: agent
+    attributes:
+      label: Affected AI Agent (if detector-related)
+      placeholder: "e.g. Claude Code, Antigravity, Codex, Cursor"
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Compare the expected status or pixel-art behavior against what actually appeared.
+      placeholder: "Agent shows Active/Working when idle, or sprite overlaps at..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: cli_output
+    attributes:
+      label: Output of `agent-core-cli --lang en` (optional)
+      description: Paste sanitized JSON output if helpful (remove any sensitive project paths before pasting).
+      render: json

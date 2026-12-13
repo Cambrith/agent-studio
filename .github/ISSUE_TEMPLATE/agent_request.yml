@@ -1,0 +1,35 @@
+name: Request New Agent or Mascot
+description: Suggest support for another AI coding agent or a new pixel-art character
+title: "[Agent Request]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        AgentStudio avoids false positives by reading real deterministic signals instead of guessing from CPU usage. Sharing exact process names and local state paths helps implement reliable support quickly.
+
+  - type: input
+    id: agent_name
+    attributes:
+      label: AI Agent Name
+      placeholder: "e.g. Roo Code, Zed AI, Trae, Devin CLI"
+    validations:
+      required: true
+
+  - type: textarea
+    id: signals
+    attributes:
+      label: Local Signals (Processes / Logs / Locks / SQLite)
+      description: Where does this tool store active session state, JSONL logs, locks, or CLI flags on disk?
+      placeholder: |
+        - Process name / cmdline:
+        - Session directory (~/.tool/...):
+        - Event markers (start/end/waiting for input):
+    validations:
+      required: true
+
+  - type: textarea
+    id: mascot
+    attributes:
+      label: Pixel-Art Mascot Idea (optional)
+      description: Colors, silhouette, or idle behavior ideas for the 16x16 studio character.

@@ -1,0 +1,12 @@
+[package]
+name = "agent-studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+description = "Layered 2D pixel-art office studio engine and sprite renderer"
+
+[dependencies]
+agent-core = { path = "../agent-core" }
+image.workspace = true

@@ -1,0 +1,80 @@
+name: Release Universal Packages
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    name: Package (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+          - name: macos-universal
+            os: macos-latest
+            target: universal-apple-darwin
+          - name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target == 'universal-apple-darwin' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux packaging deps
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config rpm patchelf fuse libfuse2
+
+      - name: Install cargo-packager
+        run: cargo install cargo-packager --locked
+
+      - name: Build & bundle native installers
+        if: matrix.target != 'universal-apple-darwin'
+        run: cargo packager --release --target ${{ matrix.target }}
+
+      - name: Build & bundle universal macOS app/dmg
+        if: matrix.target == 'universal-apple-darwin'
+        run: |
+          cargo build --release --workspace --target aarch64-apple-darwin
+          cargo build --release --workspace --target x86_64-apple-darwin
+          mkdir -p target/release
+          lipo -create target/aarch64-apple-darwin/release/agent-studio target/x86_64-apple-darwin/release/agent-studio -output target/release/agent-studio
+          lipo -create target/aarch64-apple-darwin/release/agent-core-cli target/x86_64-apple-darwin/release/agent-core-cli -output target/release/agent-core-cli
+          cargo packager --release
+
+      - name: Generate portable archive & checksums
+        shell: bash
+        run: |
+          mkdir -p upload
+          cp -r dist/* upload/ 2>/dev/null || true
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            7z a "upload/agent-studio-${{ github.ref_name }}-${{ matrix.name }}.zip" target/release/agent-studio.exe target/release/agent-core-cli.exe LICENSE README.md
+          else
+            tar -czf "upload/agent-studio-${{ github.ref_name }}-${{ matrix.name }}.tar.gz" -C target/release agent-studio agent-core-cli
+          fi
+          (cd upload && sha256sum * > "SHA256SUMS-${{ matrix.name }}.txt" || shasum -a 256 * > "SHA256SUMS-${{ matrix.name }}.txt")
+
+      - name: Upload release artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          generate_release_notes: true
+          files: upload/*
