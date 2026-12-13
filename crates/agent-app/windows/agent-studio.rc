@@ -4,8 +4,8 @@
 1 ICON "../../../assets/icons/icon.ico"
 
 VS_VERSION_INFO VERSIONINFO
-FILEVERSION 0,1,0,0
-PRODUCTVERSION 0,1,0,0
+FILEVERSION 0,1,1,0
+PRODUCTVERSION 0,1,1,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -15,12 +15,12 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "Cambrith"
       VALUE "FileDescription", "AgentStudio"
-      VALUE "FileVersion", "0.1.0"
+      VALUE "FileVersion", "0.1.1"
       VALUE "InternalName", "agent-studio"
       VALUE "LegalCopyright", "Apache-2.0"
       VALUE "OriginalFilename", "agent-studio.exe"
       VALUE "ProductName", "AgentStudio"
-      VALUE "ProductVersion", "0.1.0"
+      VALUE "ProductVersion", "0.1.1"
     END
   END
   BLOCK "VarFileInfo"

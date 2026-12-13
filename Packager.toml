@@ -1,6 +1,6 @@
 name = "agent-studio"
 productName = "AgentStudio"
-version = "0.1.0"
+version = "0.1.1"
 identifier = "io.github.cambrith.agent-studio"
 publisher = "Cambrith"
 description = "Universal pixel-art desktop studio and deterministic status monitor for local AI coding agents"
