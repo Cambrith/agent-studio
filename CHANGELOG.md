@@ -4,6 +4,20 @@ All notable changes to **AgentStudio** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Windows desktop widget mode** (new default on Windows): borderless window that stays behind other windows and survives `Win+D` / Show desktop, has no taskbar button, is moved by dragging its title and resized from a corner grip, and closes with a `×` button. Position and size are saved in `config.toml` (`[window_geometry]`) and checked against the connected monitors on start.
+- **Settings > Window**: `On desktop`, `Normal` or `Always on top` (`window_layer` in `config.toml`; the v0.1.0 `always_on_top = true` setting is migrated to `Always on top`).
+- **Start with Windows** toggle (on by default), stored as an `HKCU\...\Run` entry. The NSIS uninstaller removes it and offers to delete `%APPDATA%\agent-studio`.
+- Single instance: opening AgentStudio again shows the running copy instead of starting a second one.
+
+### Fixed
+- **Windows:** no console window opens next to the app anymore (GUI subsystem); CLI flags such as `--help` still print to the terminal that launched them.
+- **Windows:** the executable, taskbar and Alt+Tab now show the AgentStudio icon and version information.
+- **Windows:** language `Auto` follows the Windows display language (`pt-*` shows PT-BR) when `LANG` / `LC_*` are not set.
+- **Windows:** the Cursor launcher no longer fails with `os error 193` (it ran the extensionless shell script); launchers resolve only `.exe` / `.cmd` / `.bat` and also look in the default per-user install folders of Claude, Antigravity and Cursor. Launched apps no longer inherit a console.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

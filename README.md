@@ -87,7 +87,7 @@ The studio window updates automatically according to your system clock (`06:00-1
 
 | System | Files | How to install |
 |---|---|---|
-| **Windows 10 / 11** (x64) | `agent-studio_0.1.0_x64-setup.exe` (NSIS), `agent-studio_0.1.0_x64_en-US.msi` (WiX), portable `.zip` | Run the `.exe` or `.msi` |
+| **Windows 10 / 11** (x64) | `agent-studio_0.1.0_x64-setup.exe` (NSIS, recommended), `agent-studio_0.1.0_x64_en-US.msi` (WiX), portable `.zip` | Run the `setup.exe`: it installs for your user only and needs no administrator rights. The `.msi` installs for every user and asks for administrator rights |
 | **macOS 12+** (Apple Silicon and Intel, universal) | `AgentStudio_0.1.0_universal.dmg`, portable `.tar.gz` | Open the `.dmg` and drag **AgentStudio** to **Applications** |
 | **Linux** (x86_64) | `agent-studio_0.1.0_amd64.deb`, `agent-studio_0.1.0_x86_64.AppImage`, portable `.tar.gz` | `sudo apt install ./agent-studio_0.1.0_amd64.deb`, or `chmod +x agent-studio_0.1.0_x86_64.AppImage` and run it |
 
@@ -112,6 +112,17 @@ Get-FileHash .\<file>.exe -Algorithm SHA256
 - **Windows (SmartScreen):** A blue "Windows protected your PC" window appears. Click **More info**, confirm the publisher line says "Unknown publisher" and the file name is the one you downloaded, then click **Run anyway**.
 - **macOS (Gatekeeper):** macOS says the app "cannot be opened because Apple cannot check it for malicious software". Open **System Settings > Privacy & Security**, scroll to the message about AgentStudio, click **Open Anyway**, and confirm. If macOS instead says the app "is damaged", the quarantine flag is blocking an unsigned app; after checking the checksum, run `xattr -dr com.apple.quarantine /Applications/AgentStudio.app` once.
 - **Linux:** No system prompt. The checksum check above is the integrity check.
+
+### Using the widget on Windows
+
+When the installer finishes, leave **Run AgentStudio** checked and click **Finish**. AgentStudio opens as a widget on your desktop, in the top right corner:
+
+- **It lives on the desktop.** It stays behind your other windows, it stays visible when you press `Win+D` or click **Show desktop**, and it has no taskbar button.
+- **Move it:** drag the **AgentStudio** title to any spot on your desktop. **Resize it:** drag the grip in the bottom right corner. Position and size are saved for the next start.
+- **Close it:** click the `×` next to the status pill. Open it again from the Start menu or the desktop shortcut. Opening it while it is already running does not start a second copy.
+- **Starts with Windows:** on by default, so the widget is back after a restart. Turn it off in **Settings > Start with Windows**.
+- **Prefer a normal window?** In **Settings > Window**, pick **Normal** (title bar and taskbar button) or **Always on top**.
+- **Uninstall:** **Settings > Apps > Installed apps > AgentStudio > Uninstall**. The uninstaller closes the widget, removes the startup entry, and offers to delete your settings (`%APPDATA%\agent-studio`).
 
 ### Build from source
 
@@ -289,7 +300,7 @@ Settings persist automatically in your OS config folder:
 - **macOS:** `~/Library/Application Support/agent-studio/config.toml`
 - **Linux / BSD:** `~/.config/agent-studio/config.toml`
 
-You can disable built-in adapters, change refresh intervals, set language preferences (`EN` / `PT-BR`), or register custom local CLI process rules.
+You can disable built-in adapters, change refresh intervals, set language preferences (`EN` / `PT-BR`), or register custom local CLI process rules. The window mode (`window_layer`: `desktop`, `normal` or `on-top`), the saved position and size (`[window_geometry]`) and `start_with_system` are stored here too. To put the widget back in its default spot, close it and delete the `[window_geometry]` section.
 
 ---
 
@@ -316,6 +327,7 @@ This project started as a personal desktop tool to eliminate false positives whi
 
 - [x] Publish first tagged `v0.1.0` binary installers (`.exe`, `.msi`, `.dmg`, `.deb`, `.AppImage`)
 - [x] Fill in the Homebrew Cask checksum after the first release
+- [x] Desktop widget mode on Windows (stays on the desktop, draggable, starts with Windows)
 - [ ] Optional system tray integration and compact always-on-top mini mode
 - [ ] Additional IDE/CLI agent adapters requested by the community
 - [ ] Selectable studio themes and desk customization

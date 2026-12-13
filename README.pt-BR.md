@@ -87,7 +87,7 @@ A janela do estúdio acompanha automaticamente o relógio local do computador (`
 
 | Sistema | Arquivos | Como instalar |
 |---|---|---|
-| **Windows 10 / 11** (x64) | `agent-studio_0.1.0_x64-setup.exe` (NSIS), `agent-studio_0.1.0_x64_en-US.msi` (WiX), `.zip` portátil | Execute o `.exe` ou o `.msi` |
+| **Windows 10 / 11** (x64) | `agent-studio_0.1.0_x64-setup.exe` (NSIS, recomendado), `agent-studio_0.1.0_x64_en-US.msi` (WiX), `.zip` portátil | Execute o `setup.exe` (recomendado): ele instala só para o seu usuário e não pede permissão de administrador. O `.msi` instala para todos os usuários e pede permissão de administrador |
 | **macOS 12+** (Apple Silicon e Intel, universal) | `AgentStudio_0.1.0_universal.dmg`, `.tar.gz` portátil | Abra o `.dmg` e arraste o **AgentStudio** para **Aplicativos** |
 | **Linux** (x86_64) | `agent-studio_0.1.0_amd64.deb`, `agent-studio_0.1.0_x86_64.AppImage`, `.tar.gz` portátil | `sudo apt install ./agent-studio_0.1.0_amd64.deb`, ou `chmod +x agent-studio_0.1.0_x86_64.AppImage` e execute |
 
@@ -112,6 +112,17 @@ Get-FileHash .\<arquivo>.exe -Algorithm SHA256
 - **Windows (SmartScreen):** Aparece a janela azul "O Windows protegeu o computador". Clique em **Mais informações**, confira se o editor aparece como "Editor desconhecido" e se o nome do arquivo é o que você baixou, e clique em **Executar assim mesmo**.
 - **macOS (Gatekeeper):** O macOS avisa que não pode verificar se o app contém software malicioso. Abra **Ajustes do Sistema > Privacidade e Segurança**, role até a mensagem sobre o AgentStudio, clique em **Abrir Mesmo Assim** e confirme. Se o macOS disser que o app "está danificado", é a marca de quarentena bloqueando um app sem assinatura; depois de conferir o checksum, rode uma vez `xattr -dr com.apple.quarantine /Applications/AgentStudio.app`.
 - **Linux:** Não há aviso do sistema. A conferência do checksum acima é a verificação de integridade.
+
+### Usando o widget no Windows
+
+Quando o instalador terminar, deixe marcada a opção **Run AgentStudio** e clique em **Finish**. O AgentStudio abre como um widget na sua área de trabalho, no canto superior direito:
+
+- **Ele fica na área de trabalho.** Fica atrás das outras janelas, continua visível quando você aperta `Win+D` ou clica em **Mostrar área de trabalho**, e não ocupa botão na barra de tarefas.
+- **Mover:** arraste o título **AgentStudio** para qualquer lugar da área de trabalho. **Redimensionar:** arraste a alça no canto inferior direito. Posição e tamanho ficam salvos para a próxima vez.
+- **Fechar:** clique no `×` ao lado do indicador de status. Para abrir de novo, use o menu Iniciar ou o atalho da área de trabalho. Abrir com ele já aberto não cria uma segunda cópia.
+- **Inicia com o Windows:** ligado por padrão, então o widget volta depois de reiniciar o PC. Desligue em **Ajustes > Iniciar com o Windows**.
+- **Prefere uma janela comum?** Em **Ajustes > Janela**, escolha **Normal** (com barra de título e botão na barra de tarefas) ou **Sempre no topo**.
+- **Desinstalar:** **Configurações > Aplicativos > Aplicativos instalados > AgentStudio > Desinstalar**. O desinstalador fecha o widget, remove a entrada de inicialização e oferece apagar suas configurações (`%APPDATA%\agent-studio`).
 
 ### Compilar do código-fonte
 
@@ -289,7 +300,7 @@ As preferências são salvas automaticamente na pasta padrão de configuração 
 - **macOS:** `~/Library/Application Support/agent-studio/config.toml`
 - **Linux / BSD:** `~/.config/agent-studio/config.toml`
 
-No `config.toml`, você pode desativar adaptadores, ajustar intervalo de leitura, definir o idioma padrão (`PT-BR` / `EN`) ou registrar processos personalizados.
+No `config.toml`, você pode desativar adaptadores, ajustar intervalo de leitura, definir o idioma padrão (`PT-BR` / `EN`) ou registrar processos personalizados. O modo da janela (`window_layer`: `desktop`, `normal` ou `on-top`), a posição e o tamanho salvos (`[window_geometry]`) e `start_with_system` também ficam nesse arquivo. Para voltar o widget ao lugar padrão, feche o app e apague a seção `[window_geometry]`.
 
 ---
 
@@ -316,6 +327,7 @@ Este projeto nasceu como uma ferramenta pessoal para eliminar falsos positivos a
 
 - [x] Publicar a primeira release tagueada `v0.1.0` com instaladores prontos (`.exe`, `.msi`, `.dmg`, `.deb`, `.AppImage`)
 - [x] Preencher o checksum do Homebrew Cask depois da primeira release
+- [x] Modo widget de área de trabalho no Windows (fica na área de trabalho, pode ser arrastado, inicia com o Windows)
 - [ ] Ícone opcional na bandeja do sistema e modo compacto sempre no topo
 - [ ] Novos adaptadores de agentes de IDE/CLI pedidos pela comunidade
 - [ ] Temas selecionáveis e novos adereços no estúdio
