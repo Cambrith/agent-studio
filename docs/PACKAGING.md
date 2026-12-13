@@ -1,6 +1,6 @@
 # Packaging Guide (Windows)
 
-AgentStudio currently supports **Windows 11** (tested) and **Windows 10** (expected to work, same build). Linux and macOS support is paused for now; the code is still cross-platform Rust, but those platforms are not built, tested or released until support comes back.
+AgentStudio is officially supported on **Windows 11** and **Windows 10** (same build). Official Linux support is planned for a future release; macOS support is under evaluation. Until then, only Windows packages are built, tested and released.
 
 ## Why Pure Rust (`iced` + `wgpu`) Simplifies Distribution
 

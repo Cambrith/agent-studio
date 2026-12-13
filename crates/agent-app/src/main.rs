@@ -310,7 +310,11 @@ impl App {
                         geo.y = p.y;
                         self.geometry_dirty = true;
                     }
-                    window::Event::Resized(s) if s.width >= 1.0 && s.height >= 1.0 => {
+                    // Ignore transient tiny sizes Windows reports while the
+                    // window is created or hidden.
+                    window::Event::Resized(s)
+                        if s.width >= MIN_SIZE.width - 1.0 && s.height >= MIN_SIZE.height - 1.0 =>
+                    {
                         geo.width = s.width;
                         geo.height = s.height;
                         self.geometry_dirty = true;
@@ -455,11 +459,18 @@ impl App {
                 });
         }
 
-        container(content)
+        let shell = container(content)
             .width(Length::Fill)
             .height(Length::Fill)
-            .style(theme::app_shell_style)
-            .into()
+            .style(theme::app_shell_style);
+        if widget {
+            // Hold anywhere on the widget and drag to move it. Buttons, cards,
+            // the scrollbar and the resize grip handle their own clicks first,
+            // so this only fires on empty areas, labels and the studio scene.
+            mouse_area(shell).on_press(Message::DragWindow).into()
+        } else {
+            shell.into()
+        }
     }
 
     fn render_status_pill<'a>(&self, s: &i18n::Strings) -> Container<'a, Message> {
@@ -1334,9 +1345,10 @@ fn export_app_icons(out_dir: &Path) -> Result<(), String> {
 fn initial_placement(config: &AppConfig) -> (window::Position, Size) {
     if let Some(g) = config.window_geometry {
         let size = Size::new(g.width.max(MIN_SIZE.width), g.height.max(MIN_SIZE.height));
-        // Check a point inside the title area rather than the exact corner.
-        if desktop::point_on_screen(g.x + 40.0, g.y + 20.0) {
-            return (window::Position::Specific(Point::new(g.x, g.y)), size);
+        // Keep the whole widget visible, even if the saved spot is now partly
+        // under the taskbar or the screen layout changed.
+        if let Some((x, y)) = desktop::fit_on_screen(g.x, g.y, size.width, size.height) {
+            return (window::Position::Specific(Point::new(x, y)), size);
         }
         return (window::Position::Default, size);
     }

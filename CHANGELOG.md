@@ -7,10 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Changed
-- **Supported platforms:** Windows 11 is the official, tested platform and Windows 10 is expected to work with the same build. Linux and macOS support is paused: CI and the release workflow now run on Windows only, and the Linux, macOS, Homebrew, Arch, Gentoo and FreeBSD packaging files were removed. The code stays cross-platform Rust so support can come back later.
+- **Supported platforms:** AgentStudio is now officially supported on Windows 11 and Windows 10. CI and the release workflow run on Windows only, and the Linux, macOS, Homebrew, Arch, Gentoo and FreeBSD packaging files were removed. Official Linux support is planned for a future release; macOS support is under evaluation.
 
 ### Added
-- **Windows desktop widget mode** (new default on Windows): borderless window that stays behind other windows and survives `Win+D` / Show desktop, has no taskbar button, is moved by dragging its title and resized from a corner grip, and closes with a `×` button. Position and size are saved in `config.toml` (`[window_geometry]`) and checked against the connected monitors on start.
+- **Windows desktop widget mode** (new default on Windows): borderless window that stays behind other windows and survives `Win+D` / Show desktop, has no taskbar button, is moved by holding and dragging it anywhere outside its buttons and resized from a corner grip, and closes with a `×` button. Position and size are saved in `config.toml` (`[window_geometry]`) and checked against the connected monitors on start.
 - **Settings > Window**: `On desktop`, `Normal` or `Always on top` (`window_layer` in `config.toml`; the v0.1.0 `always_on_top = true` setting is migrated to `Always on top`).
 - **Start with Windows** toggle (on by default), stored as an `HKCU\...\Run` entry. The NSIS uninstaller removes it and offers to delete `%APPDATA%\agent-studio`.
 - Single instance: opening AgentStudio again shows the running copy instead of starting a second one.

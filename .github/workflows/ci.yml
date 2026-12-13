@@ -9,8 +9,8 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
-# Windows is the only supported platform for now (Linux and macOS support is
-# paused). Windows 11 is the tested target; windows-latest runs the same build.
+# Windows is the officially supported platform (Linux support is planned,
+# macOS is under evaluation). windows-latest runs the same build users get.
 jobs:
   check-and-test:
     name: windows-latest

@@ -80,14 +80,14 @@ The studio window updates automatically according to your system clock (`06:00-1
 
 ### Platform Support
 
-| Platform | Status | Notes |
-|---|---|---|
-| **Windows 11** (x64) | Supported | Primary platform. Every change is built and tested on Windows in CI ([`ci.yml`](.github/workflows/ci.yml)) and tested by hand on Windows 11 |
-| **Windows 10** (x64) | Supported | Uses the same build and installers as Windows 11. Not tested by hand on every release |
-| **Linux** | Planned | Official support is planned for a future release |
-| **macOS** | Under consideration | May be evaluated after Linux support is in place |
+AgentStudio is officially supported on Windows.
 
-The core of AgentStudio is written in portable Rust, so adding new platforms is mostly a matter of packaging, desktop integration and testing. Platform requests and feedback are welcome in [Issues](https://github.com/Cambrith/agent-studio/issues).
+| Platform | Status |
+|---|---|
+| **Windows 11** (x64) | Officially supported. Every change is built and tested on Windows in CI ([`ci.yml`](.github/workflows/ci.yml)) |
+| **Windows 10** (x64) | Supported. Uses the same build and installers as Windows 11 |
+
+**Future platforms:** official Linux support is planned for a future release. macOS support is being evaluated; it has not been confirmed yet and will be announced here if it is. Feedback and platform requests are welcome in [Issues](https://github.com/Cambrith/agent-studio/issues).
 
 ### Download (prebuilt installers)
 
@@ -99,8 +99,6 @@ The core of AgentStudio is written in portable Rust, so adding new platforms is 
 | `agent-studio_<version>_x64_en-US.msi` | Installs for every user on the PC, asks for administrator rights |
 | `agent-studio-<version>-windows-x86_64.zip` | Portable: unzip and run `agent-studio.exe` |
 | `SHA256SUMS-windows-x86_64.txt` | Checksums to verify the downloads |
-
-The `v0.1.0` release page also lists Linux and macOS files. They were published before the project focused on Windows and are not supported.
 
 #### The installers are not signed
 
@@ -117,7 +115,7 @@ Get-FileHash .\agent-studio_<version>_x64-setup.exe -Algorithm SHA256
 When the installer finishes, leave **Run AgentStudio** checked and click **Finish**. AgentStudio opens as a widget on your desktop, in the top right corner:
 
 - **It lives on the desktop.** It stays behind your other windows, it stays visible when you press `Win+D` or click **Show desktop**, and it has no taskbar button.
-- **Move it:** drag the **AgentStudio** title to any spot on your desktop. **Resize it:** drag the grip in the bottom right corner. Position and size are saved for the next start.
+- **Move it:** hold the widget anywhere outside its buttons and drag it to any spot on your desktop. **Resize it:** drag the grip in the bottom right corner. Position and size are saved for the next start.
 - **Close it:** click the `×` next to the status pill. Open it again from the Start menu or the desktop shortcut. Opening it while it is already running does not start a second copy.
 - **Starts with Windows:** on by default, so the widget is back after a restart. Turn it off in **Settings > Start with Windows**.
 - **Prefer a normal window?** In **Settings > Window**, pick **Normal** (title bar and taskbar button) or **Always on top**.
@@ -230,7 +228,7 @@ This project started as a personal desktop tool to eliminate false positives whi
 - [x] Publish first tagged `v0.1.0` binary installers
 - [x] Desktop widget mode on Windows (stays on the desktop, draggable, starts with Windows)
 - [ ] Official Linux support
-- [ ] Evaluate macOS support
+- [ ] macOS support (under evaluation)
 - [ ] Optional system tray integration and compact always-on-top mini mode
 - [ ] Additional IDE/CLI agent adapters requested by the community
 - [ ] Selectable studio themes and desk customization

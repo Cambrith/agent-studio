@@ -26,7 +26,10 @@ mod windows_impl {
         ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, GetLastError, HWND, LPARAM, LRESULT, POINT,
         WPARAM,
     };
-    use windows_sys::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONULL, MonitorFromPoint};
+    use windows_sys::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITOR_DEFAULTTONULL, MONITORINFO,
+        MonitorFromPoint,
+    };
     use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
     use windows_sys::Win32::System::Registry::{
         HKEY_CURRENT_USER, REG_SZ, RegDeleteKeyValueW, RegSetKeyValueW,
@@ -140,15 +143,36 @@ mod windows_impl {
 
     /// Whether a point in logical pixels lies on a connected monitor. Used to
     /// avoid restoring the window onto a monitor that was unplugged.
-    pub fn point_on_screen(x: f32, y: f32) -> bool {
-        // SAFETY: plain Win32 calls with value arguments.
+    /// Returns a position (logical pixels) that keeps a `width` x `height`
+    /// window fully inside the work area (screen minus taskbar) of a monitor,
+    /// or `None` when the saved spot is on no connected monitor at all.
+    pub fn fit_on_screen(x: f32, y: f32, width: f32, height: f32) -> Option<(f32, f32)> {
+        // SAFETY: plain Win32 calls; `info` is a properly sized MONITORINFO.
         unsafe {
             let scale = GetDpiForSystem().max(96) as f32 / 96.0;
             let pt = POINT {
-                x: (x * scale) as i32,
-                y: (y * scale) as i32,
+                x: ((x + 40.0) * scale) as i32,
+                y: ((y + 20.0) * scale) as i32,
             };
-            !MonitorFromPoint(pt, MONITOR_DEFAULTTONULL).is_null()
+            let mut monitor = MonitorFromPoint(pt, MONITOR_DEFAULTTONULL);
+            if monitor.is_null() {
+                // Partly off every screen: use the closest monitor.
+                monitor = MonitorFromPoint(pt, MONITOR_DEFAULTTONEAREST);
+                if monitor.is_null() {
+                    return None;
+                }
+            }
+            let mut info: MONITORINFO = std::mem::zeroed();
+            info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+            if GetMonitorInfoW(monitor, &mut info) == 0 {
+                return None;
+            }
+            let w = info.rcWork;
+            let (left, top) = (w.left as f32 / scale, w.top as f32 / scale);
+            let (right, bottom) = (w.right as f32 / scale, w.bottom as f32 / scale);
+            let fx = x.min(right - width).max(left);
+            let fy = y.min(bottom - height).max(top);
+            Some((fx, fy))
         }
     }
 
@@ -348,8 +372,8 @@ mod fallback {
         Ok(())
     }
 
-    pub fn point_on_screen(_x: f32, _y: f32) -> bool {
-        true
+    pub fn fit_on_screen(x: f32, y: f32, _width: f32, _height: f32) -> Option<(f32, f32)> {
+        Some((x, y))
     }
 
     pub fn apply_layer(_raw: isize, _desktop: bool) {}

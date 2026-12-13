@@ -80,14 +80,14 @@ A janela do estúdio acompanha automaticamente o relógio local do computador (`
 
 ### Plataformas Suportadas
 
-| Plataforma | Situação | Observações |
-|---|---|---|
-| **Windows 11** (x64) | Suportado | Plataforma principal. Toda mudança é compilada e testada no Windows pelo CI ([`ci.yml`](.github/workflows/ci.yml)) e testada manualmente no Windows 11 |
-| **Windows 10** (x64) | Suportado | Usa o mesmo build e os mesmos instaladores do Windows 11. Não é testado manualmente a cada versão |
-| **Linux** | Planejado | O suporte oficial está previsto para uma versão futura |
-| **macOS** | Em avaliação | Pode ser avaliado depois que o suporte a Linux estiver pronto |
+O AgentStudio tem suporte oficial ao Windows.
 
-O núcleo do AgentStudio é escrito em Rust portátil, então adicionar novas plataformas depende principalmente de empacotamento, integração com o desktop e testes. Pedidos e sugestões sobre plataformas são bem-vindos nas [Issues](https://github.com/Cambrith/agent-studio/issues).
+| Plataforma | Situação |
+|---|---|
+| **Windows 11** (x64) | Suporte oficial. Toda mudança é compilada e testada no Windows pelo CI ([`ci.yml`](.github/workflows/ci.yml)) |
+| **Windows 10** (x64) | Suportado. Usa o mesmo build e os mesmos instaladores do Windows 11 |
+
+**Próximas plataformas:** o suporte oficial a Linux está previsto para uma versão futura. O suporte a macOS está em avaliação; ainda não foi confirmado e será anunciado aqui caso aconteça. Sugestões e pedidos de plataforma são bem-vindos nas [Issues](https://github.com/Cambrith/agent-studio/issues).
 
 ### Download (instaladores prontos)
 
@@ -99,8 +99,6 @@ O núcleo do AgentStudio é escrito em Rust portátil, então adicionar novas pl
 | `agent-studio_<versão>_x64_en-US.msi` | Instala para todos os usuários do PC e pede permissão de administrador |
 | `agent-studio-<versão>-windows-x86_64.zip` | Portátil: descompacte e execute o `agent-studio.exe` |
 | `SHA256SUMS-windows-x86_64.txt` | Checksums para conferir os downloads |
-
-A página da release `v0.1.0` também mostra arquivos de Linux e macOS. Eles foram publicados antes de o projeto focar no Windows e não são suportados.
 
 #### Os instaladores não são assinados
 
@@ -117,7 +115,7 @@ Get-FileHash .\agent-studio_<versão>_x64-setup.exe -Algorithm SHA256
 Quando o instalador terminar, deixe marcada a opção **Run AgentStudio** e clique em **Finish**. O AgentStudio abre como um widget na sua área de trabalho, no canto superior direito:
 
 - **Ele fica na área de trabalho.** Fica atrás das outras janelas, continua visível quando você aperta `Win+D` ou clica em **Mostrar área de trabalho**, e não ocupa botão na barra de tarefas.
-- **Mover:** arraste o título **AgentStudio** para qualquer lugar da área de trabalho. **Redimensionar:** arraste a alça no canto inferior direito. Posição e tamanho ficam salvos para a próxima vez.
+- **Mover:** segure o widget em qualquer ponto fora dos botões e arraste para qualquer lugar da área de trabalho. **Redimensionar:** arraste a alça no canto inferior direito. Posição e tamanho ficam salvos para a próxima vez.
 - **Fechar:** clique no `×` ao lado do indicador de status. Para abrir de novo, use o menu Iniciar ou o atalho da área de trabalho. Abrir com ele já aberto não cria uma segunda cópia.
 - **Inicia com o Windows:** ligado por padrão, então o widget volta depois de reiniciar o PC. Desligue em **Ajustes > Iniciar com o Windows**.
 - **Prefere uma janela comum?** Em **Ajustes > Janela**, escolha **Normal** (com barra de título e botão na barra de tarefas) ou **Sempre no topo**.
@@ -230,7 +228,7 @@ Este projeto nasceu como uma ferramenta pessoal para eliminar falsos positivos a
 - [x] Publicar a primeira release tagueada `v0.1.0` com instaladores prontos
 - [x] Modo widget de área de trabalho no Windows (fica na área de trabalho, pode ser arrastado, inicia com o Windows)
 - [ ] Suporte oficial a Linux
-- [ ] Avaliar suporte a macOS
+- [ ] Suporte a macOS (em avaliação)
 - [ ] Ícone opcional na bandeja do sistema e modo compacto sempre no topo
 - [ ] Novos adaptadores de agentes de IDE/CLI pedidos pela comunidade
 - [ ] Temas selecionáveis e novos adereços no estúdio
