@@ -17,7 +17,7 @@ Pushing a version tag (e.g. `git tag v0.1.0 && git push origin v0.1.0`) builds a
 4. **macOS:** Universal `.dmg` (`aarch64` Apple Silicon + `x86_64` Intel) + `.tar.gz`
 5. **Checksums:** `SHA256SUMS-*.txt` for every platform.
 
-The workflow has not run yet, so none of these files has been published. `cargo-packager` (pinned to 0.11.8 in CI) has no `.rpm` format; Fedora and RHEL users can use the `.AppImage` or build from source.
+`v0.1.0` was the first release built this way: [Releases](https://github.com/Cambrith/agent-studio/releases/latest). The workflow creates a draft release; a maintainer reviews it and publishes it. `cargo-packager` (pinned to 0.11.8 in CI) has no `.rpm` format; Fedora and RHEL users can use the `.AppImage` or build from source.
 
 Local check on Linux: `cargo install cargo-packager --version 0.11.8 --locked`, then `cargo packager --release --formats deb,appimage`. If the AppImage step fails with an `AppRun` permission error, run `chmod 755 ~/.cache/.cargo-packager/AppImage/*` and package again (the release workflow does the same).
 

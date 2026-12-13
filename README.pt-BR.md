@@ -83,15 +83,13 @@ A janela do estúdio acompanha automaticamente o relógio local do computador (`
 
 ### Download (instaladores prontos)
 
-> **Em breve.** Ainda não há release publicada, então hoje não há nada para baixar. Até lá, use [Compilar do código-fonte](#compilar-do-código-fonte) abaixo.
-
-Quando a primeira release for publicada, o workflow de release ([`release.yml`](.github/workflows/release.yml)) vai anexar estes arquivos na aba **Releases** do GitHub:
+**[Baixar a última release](https://github.com/Cambrith/agent-studio/releases/latest)** (versão atual: `v0.1.0`). Os arquivos são gerados pelo workflow de release ([`release.yml`](.github/workflows/release.yml)) no GitHub Actions:
 
 | Sistema | Arquivos | Como instalar |
 |---|---|---|
-| **Windows 10 / 11** (x64) | Instalador `.exe` (NSIS), `.msi` (WiX), `.zip` portátil | Execute o `.exe` ou o `.msi` |
-| **macOS 12+** (Apple Silicon e Intel, universal) | `.dmg`, `.tar.gz` portátil | Abra o `.dmg` e arraste o **AgentStudio** para **Aplicativos** |
-| **Linux** (x86_64) | `.deb`, `.AppImage`, `.tar.gz` portátil | `sudo apt install ./<arquivo>.deb`, ou `chmod +x <arquivo>.AppImage` e execute |
+| **Windows 10 / 11** (x64) | `agent-studio_0.1.0_x64-setup.exe` (NSIS), `agent-studio_0.1.0_x64_en-US.msi` (WiX), `.zip` portátil | Execute o `.exe` ou o `.msi` |
+| **macOS 12+** (Apple Silicon e Intel, universal) | `AgentStudio_0.1.0_universal.dmg`, `.tar.gz` portátil | Abra o `.dmg` e arraste o **AgentStudio** para **Aplicativos** |
+| **Linux** (x86_64) | `agent-studio_0.1.0_amd64.deb`, `agent-studio_0.1.0_x86_64.AppImage`, `.tar.gz` portátil | `sudo apt install ./agent-studio_0.1.0_amd64.deb`, ou `chmod +x agent-studio_0.1.0_x86_64.AppImage` e execute |
 
 Cada plataforma também recebe um arquivo `SHA256SUMS-<plataforma>.txt`. Não há pacote `.rpm`: no Fedora, RHEL e similares use o `.AppImage` ou compile do código-fonte.
 
@@ -141,7 +139,7 @@ Escolha seu sistema operacional abaixo e execute os comandos na ordem indicada.
    cargo install --path crates\agent-core
    ```
 
-> **Instaladores prontos:** veja [Download (instaladores prontos)](#download-instaladores-prontos). Nenhum foi publicado ainda.
+> **Instaladores prontos:** veja [Download (instaladores prontos)](#download-instaladores-prontos) se você não precisa compilar.
 
 ---
 
@@ -160,7 +158,7 @@ Escolha seu sistema operacional abaixo e execute os comandos na ordem indicada.
    cargo build --release --workspace
    ./target/release/agent-studio
    ```
-3. *(Opcional)* Há um modelo de Homebrew Cask em [`packaging/homebrew/agent-studio.rb`](packaging/homebrew/agent-studio.rb). Ele só funciona depois que a primeira release for publicada e o `sha256` for preenchido.
+3. *(Opcional)* Há um modelo de Homebrew Cask em [`packaging/homebrew/agent-studio.rb`](packaging/homebrew/agent-studio.rb). Ele aponta para o `.dmg` da `v0.1.0` com o checksum preenchido, mas ainda não está publicado em um tap do Homebrew, então o `brew install` não o encontra.
 
 ---
 
@@ -213,13 +211,13 @@ cargo build --release --workspace
 ./target/release/agent-studio
 ```
 
-Há um modelo de `PKGBUILD` em [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD). Ele não é testado no CI e baixa a tag de código-fonte `v0.1.0`, então só funciona depois que essa tag existir.
+Há um modelo de `PKGBUILD` em [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD). Ele não é testado no CI e compila a partir da tag de código-fonte `v0.1.0`.
 
 ---
 
 #### Gentoo, FreeBSD e outros sistemas (receitas da comunidade, não testadas)
 
-Estas receitas são modelos para mantenedores da comunidade. Elas não são compiladas nem testadas no CI, e as duas baixam a tag de código-fonte `v0.1.0`, que ainda não existe.
+Estas receitas são modelos para mantenedores da comunidade. Elas não são compiladas nem testadas no CI, e as duas compilam a partir da tag de código-fonte `v0.1.0`.
 
 <details>
 <summary><strong>Abrir comandos para Gentoo Linux e FreeBSD</strong></summary>
@@ -269,7 +267,7 @@ flowchart LR
 | [`crates/agent-core`](crates/agent-core) | Detectores e CLI | Árvore de processos `sysinfo`, SQLite WAL embutido (`rusqlite`), tail incremental JSONL, i18n EN/PT-BR e testes de integração |
 | [`crates/agent-studio`](crates/agent-studio) | Motor 16-bit | Canvas RGBA puro (`176x68` nativos), escala inteira exata, ordenação Y em 4 camadas, `StudioSim` |
 | [`crates/agent-app`](crates/agent-app) | GUI nativa + exportação | `iced 0.14` (`wgpu` / `tiny-skia`), abas `Ao Vivo`, `Histórico` e `Ajustes`, troca ao vivo EN/PT-BR e exportadores `--snapshot-demo` |
-| [`packaging/`](packaging) e [`.github/`](.github) | CI e empacotamento | Matriz no GitHub Actions (`ubuntu-latest`, `macos-latest`, `windows-latest` com smoke tests dos binários) e workflow de release com `cargo-packager` para tags `v*` (ainda não executado) |
+| [`packaging/`](packaging) e [`.github/`](.github) | CI e empacotamento | Matriz no GitHub Actions (`ubuntu-latest`, `macos-latest`, `windows-latest` com smoke tests dos binários) e workflow de release com `cargo-packager` para tags `v*` (usado na `v0.1.0`) |
 | [`scripts/generate_media.py`](scripts/generate_media.py) | Mídia reprodutível | Gera todas as imagens brutas, miniaturas dos mascotes, GIFs, card social e vídeo HD MP4 direto do binário release |
 
 ---
@@ -316,8 +314,8 @@ Este projeto nasceu como uma ferramenta pessoal para eliminar falsos positivos a
 
 ## Roadmap
 
-- [ ] Publicar a primeira release tagueada `v0.1.0` com instaladores prontos (`.exe`, `.msi`, `.dmg`, `.deb`, `.AppImage`)
-- [ ] Preencher o checksum do Homebrew Cask depois da primeira release
+- [x] Publicar a primeira release tagueada `v0.1.0` com instaladores prontos (`.exe`, `.msi`, `.dmg`, `.deb`, `.AppImage`)
+- [x] Preencher o checksum do Homebrew Cask depois da primeira release
 - [ ] Ícone opcional na bandeja do sistema e modo compacto sempre no topo
 - [ ] Novos adaptadores de agentes de IDE/CLI pedidos pela comunidade
 - [ ] Temas selecionáveis e novos adereços no estúdio
