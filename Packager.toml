@@ -39,3 +39,8 @@ minimumSystemVersion = "12.0"
 
 [nsis]
 installerIcon = "assets/icons/icon.ico"
+# Same as the cargo-packager template, plus removal of the "Start with Windows"
+# registry value on uninstall.
+template = "packaging/windows/installer.nsi"
+# Offers a "delete app data" checkbox in the uninstaller (config.toml).
+appdataPaths = ["$APPDATA\\agent-studio"]

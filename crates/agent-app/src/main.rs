@@ -1,10 +1,15 @@
+// A GUI app on Windows: without this the .exe also opens a console window,
+// and closing that console kills AgentStudio.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+mod desktop;
 mod i18n;
 mod theme;
 
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use agent_core::config::{AppConfig, LanguagePreference};
+use agent_core::config::{AppConfig, LanguagePreference, WindowGeometry, WindowLayer};
 use agent_core::model::{AgentGroup, AgentState, DetectorSnapshot, Lang, StepStatus};
 use agent_core::{DetectOptions, collect_snapshot, platform};
 use agent_studio::scene::DayPeriod;
@@ -12,9 +17,16 @@ use agent_studio::{NATIVE_H, NATIVE_W, StudioRenderer, StudioSim, save_scaled_pn
 use chrono::Timelike;
 use iced::widget::image::{FilterMethod, Handle as ImageHandle};
 use iced::widget::{
-    Column, Container, Row, Space, button, column, container, image, row, scrollable, text,
+    Column, Container, Row, Space, button, column, container, image, mouse_area, row, scrollable,
+    text,
 };
-use iced::{Alignment, Color, Element, Length, Size, Subscription, Task, Theme, window};
+use iced::{
+    Alignment, Color, Element, Length, Point, Size, Subscription, Task, Theme, mouse, window,
+};
+
+const DEFAULT_SIZE: Size = Size::new(392.0, 480.0);
+/// Narrower than this and the settings chips get clipped.
+const MIN_SIZE: Size = Size::new(392.0, 260.0);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -36,10 +48,15 @@ enum Message {
     LaunchAgent(String),
     SetLanguage(LanguagePreference),
     ToggleCompact,
-    ToggleAlwaysOnTop,
+    SetLayer(WindowLayer),
+    ToggleAutostart,
     ToggleHideIdle,
     CyclePollInterval,
     WindowIdLoaded(Option<window::Id>),
+    WindowEvent(window::Id, window::Event),
+    DragWindow,
+    ResizeWindow,
+    CloseApp,
 }
 
 struct App {
@@ -53,6 +70,38 @@ struct App {
     expanded_key: Option<String>,
     copied_tag: Option<String>,
     poll_in_flight: bool,
+    window_id: Option<window::Id>,
+    /// Whether the window currently has the system title bar.
+    decorated: bool,
+    /// The window moved or was resized and the new geometry is not saved yet.
+    geometry_dirty: bool,
+}
+
+/// Applies the desktop pinning to the native window (Windows only).
+fn apply_native_layer(id: window::Id, layer: WindowLayer) -> Task<Message> {
+    let desktop = layer == WindowLayer::Desktop;
+    window::run(id, move |w| {
+        #[cfg(windows)]
+        {
+            use raw_window_handle::RawWindowHandle;
+            if let Ok(handle) = w.window_handle()
+                && let RawWindowHandle::Win32(h) = handle.as_raw()
+            {
+                desktop::apply_layer(h.hwnd.get(), desktop);
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (w, desktop);
+    })
+    .discard()
+}
+
+fn iced_level(layer: WindowLayer) -> window::Level {
+    match layer {
+        WindowLayer::Desktop => window::Level::AlwaysOnBottom,
+        WindowLayer::Normal => window::Level::Normal,
+        WindowLayer::OnTop => window::Level::AlwaysOnTop,
+    }
 }
 
 fn current_day_period() -> DayPeriod {
@@ -85,11 +134,10 @@ impl App {
         let rgba = renderer.render_rgba(&sim, current_day_period());
         let stage_handle = ImageHandle::from_rgba(NATIVE_W as u32, NATIVE_H as u32, rgba);
 
-        let level_task = if config.always_on_top {
-            window::oldest().map(Message::WindowIdLoaded)
-        } else {
-            Task::none()
-        };
+        // Keep the sign-in entry in step with the setting and with the current
+        // location of the .exe (it may have been reinstalled or moved).
+        let _ = desktop::set_autostart(config.start_with_system);
+        let decorated = config.layer() != WindowLayer::Desktop;
 
         (
             Self {
@@ -103,8 +151,11 @@ impl App {
                 expanded_key: None,
                 copied_tag: None,
                 poll_in_flight: false,
+                window_id: None,
+                decorated,
+                geometry_dirty: false,
             },
-            level_task,
+            window::oldest().map(Message::WindowIdLoaded),
         )
     }
 
@@ -116,6 +167,24 @@ impl App {
         Theme::Dark
     }
 
+    /// Brings the native window in line with the configured layer: title bar,
+    /// z-order level and (on Windows) desktop pinning.
+    fn apply_layer(&mut self, id: window::Id) -> Task<Message> {
+        let layer = self.config.layer();
+        let want_decorations = layer != WindowLayer::Desktop;
+        let decorations = if want_decorations != self.decorated {
+            self.decorated = want_decorations;
+            window::toggle_decorations(id)
+        } else {
+            Task::none()
+        };
+        Task::batch([
+            decorations,
+            window::set_level(id, iced_level(layer)),
+            apply_native_layer(id, layer),
+        ])
+    }
+
     fn refresh_stage(&mut self) {
         let rgba = self.renderer.render_rgba(&self.sim, current_day_period());
         self.stage_handle = ImageHandle::from_rgba(NATIVE_W as u32, NATIVE_H as u32, rgba);
@@ -124,6 +193,12 @@ impl App {
     fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::PollTick => {
+                // Save a moved/resized window at most once per poll, not on
+                // every pixel of a drag.
+                if self.geometry_dirty {
+                    self.geometry_dirty = false;
+                    let _ = self.config.save();
+                }
                 if self.poll_in_flight {
                     return Task::none();
                 }
@@ -199,20 +274,67 @@ impl App {
                 let _ = self.config.save();
                 Task::none()
             }
-            Message::ToggleAlwaysOnTop => {
-                self.config.always_on_top = !self.config.always_on_top;
+            Message::SetLayer(layer) => {
+                self.config.set_layer(layer);
                 let _ = self.config.save();
-                window::oldest().map(Message::WindowIdLoaded)
+                match self.window_id {
+                    Some(id) => self.apply_layer(id),
+                    None => Task::none(),
+                }
+            }
+            Message::ToggleAutostart => {
+                self.config.start_with_system = !self.config.start_with_system;
+                let _ = desktop::set_autostart(self.config.start_with_system);
+                let _ = self.config.save();
+                Task::none()
             }
             Message::WindowIdLoaded(Some(id)) => {
-                let lvl = if self.config.always_on_top {
-                    window::Level::AlwaysOnTop
-                } else {
-                    window::Level::Normal
-                };
-                window::set_level(id, lvl)
+                self.window_id = Some(id);
+                self.apply_layer(id)
             }
             Message::WindowIdLoaded(None) => Task::none(),
+            Message::WindowEvent(id, event) => {
+                if Some(id) != self.window_id {
+                    return Task::none();
+                }
+                let geo = self.config.window_geometry.get_or_insert(WindowGeometry {
+                    x: 0.0,
+                    y: 0.0,
+                    width: DEFAULT_SIZE.width,
+                    height: DEFAULT_SIZE.height,
+                });
+                match event {
+                    // A minimized window reports a far off-screen position.
+                    window::Event::Moved(p) if p.x > -10_000.0 && p.y > -10_000.0 => {
+                        geo.x = p.x;
+                        geo.y = p.y;
+                        self.geometry_dirty = true;
+                    }
+                    window::Event::Resized(s) if s.width >= 1.0 && s.height >= 1.0 => {
+                        geo.width = s.width;
+                        geo.height = s.height;
+                        self.geometry_dirty = true;
+                    }
+                    window::Event::CloseRequested => {
+                        let _ = self.config.save();
+                        return iced::exit();
+                    }
+                    _ => {}
+                }
+                Task::none()
+            }
+            Message::DragWindow => match self.window_id {
+                Some(id) => window::drag(id),
+                None => Task::none(),
+            },
+            Message::ResizeWindow => match self.window_id {
+                Some(id) => window::drag_resize(id, window::Direction::SouthEast),
+                None => Task::none(),
+            },
+            Message::CloseApp => {
+                let _ = self.config.save();
+                iced::exit()
+            }
             Message::ToggleHideIdle => {
                 self.config.hide_idle_agents = !self.config.hide_idle_agents;
                 let _ = self.config.save();
@@ -238,12 +360,13 @@ impl App {
             self.config.poll_interval_ms.max(1000),
         ))
         .map(|_| Message::PollTick);
+        let win = window::events().map(|(id, e)| Message::WindowEvent(id, e));
         let visible = filter_visible(&self.snapshot.agents, self.config.hide_idle_agents);
         if self.tab == Tab::Live && !self.config.compact_mode && !visible.is_empty() {
             let anim = iced::time::every(Duration::from_millis(125)).map(|_| Message::AnimTick);
-            Subscription::batch([poll, anim])
+            Subscription::batch([poll, win, anim])
         } else {
-            poll
+            Subscription::batch([poll, win])
         }
     }
 
@@ -261,9 +384,27 @@ impl App {
             Lang::PtBr => LanguagePreference::En,
         };
 
-        let header = row![
+        let widget = self.config.layer() == WindowLayer::Desktop;
+
+        // As a borderless desktop widget there is no system title bar, so the
+        // title row is the drag handle and carries its own close button.
+        let title_row = row![
             text(s.app_title).size(14).color(theme::INK),
             Space::new().width(Length::Fill),
+        ]
+        .align_y(Alignment::Center)
+        .width(Length::Fill);
+        let title: Element<'_, Message> = if widget {
+            mouse_area(container(title_row).padding([4, 0]))
+                .on_press(Message::DragWindow)
+                .interaction(mouse::Interaction::Grab)
+                .into()
+        } else {
+            title_row.into()
+        };
+
+        let mut header = row![
+            title,
             button(text(quick_lang_lbl).size(10))
                 .padding([3, 7])
                 .style(theme::chip_btn_style(false))
@@ -272,6 +413,14 @@ impl App {
         ]
         .spacing(6)
         .align_y(Alignment::Center);
+        if widget {
+            header = header.push(
+                button(text("×").size(13))
+                    .padding([1, 7])
+                    .style(theme::chip_btn_style(false))
+                    .on_press(Message::CloseApp),
+            );
+        }
 
         let nav = row![
             nav_tab(s.tab_live, self.tab == Tab::Live, Tab::Live),
@@ -286,11 +435,25 @@ impl App {
             Tab::Settings => self.view_settings(&s),
         };
 
-        let content = column![header, nav, scrollable(body).height(Length::Fill)]
+        let mut content = column![header, nav, scrollable(body).height(Length::Fill)]
             .spacing(10)
             .padding(14)
             .width(Length::Fill)
             .height(Length::Fill);
+        if widget {
+            // Borderless windows have no resize border: offer a corner grip.
+            let grip = mouse_area(text("◢").size(12).color(theme::INK_FAINT))
+                .on_press(Message::ResizeWindow)
+                .interaction(mouse::Interaction::ResizingDiagonallyDown);
+            content = content
+                .push(row![Space::new().width(Length::Fill), grip])
+                .padding(iced::Padding {
+                    top: 14.0,
+                    right: 8.0,
+                    bottom: 2.0,
+                    left: 14.0,
+                });
+        }
 
         container(content)
             .width(Length::Fill)
@@ -794,20 +957,39 @@ impl App {
             .spacing(5),
         );
 
+        let layer = self.config.layer();
+        let layer_chip = |label: &'a str, value: WindowLayer| {
+            button(text(label).size(11))
+                .padding([4, 8])
+                .style(theme::chip_btn_style(layer == value))
+                .on_press(Message::SetLayer(value))
+        };
         let top_row = setting_row(
-            s.always_on_top,
-            button(
-                text(if self.config.always_on_top {
-                    s.on
-                } else {
-                    s.off
-                })
-                .size(11),
-            )
-            .padding([4, 10])
-            .style(theme::chip_btn_style(self.config.always_on_top))
-            .on_press(Message::ToggleAlwaysOnTop),
+            s.window_layer,
+            row![
+                layer_chip(s.layer_desktop, WindowLayer::Desktop),
+                layer_chip(s.layer_normal, WindowLayer::Normal),
+                layer_chip(s.layer_top, WindowLayer::OnTop),
+            ]
+            .spacing(5),
         );
+
+        let autostart_row: Option<Element<'a, Message>> = cfg!(windows).then(|| {
+            setting_row(
+                s.start_with_system,
+                button(
+                    text(if self.config.start_with_system {
+                        s.on
+                    } else {
+                        s.off
+                    })
+                    .size(11),
+                )
+                .padding([4, 10])
+                .style(theme::chip_btn_style(self.config.start_with_system))
+                .on_press(Message::ToggleAutostart),
+            )
+        });
 
         let idle_row = setting_row(
             s.hide_idle,
@@ -834,19 +1016,23 @@ impl App {
         );
 
         let cfg_path = agent_core::config_path().to_string_lossy().into_owned();
-        column![
-            lang_row,
-            mode_row,
-            top_row,
-            idle_row,
-            poll_row,
-            text(format!("{}: {cfg_path}", s.config_saved_at))
-                .size(10)
-                .color(theme::INK_FAINT),
-        ]
-        .spacing(8)
-        .width(Length::Fill)
-        .into()
+        let mut col = column![lang_row, mode_row, top_row]
+            .spacing(8)
+            .width(Length::Fill);
+        if let Some(r) = autostart_row {
+            col = col.push(r);
+        }
+        if layer == WindowLayer::Desktop {
+            col = col.push(text(s.widget_hint).size(10).color(theme::INK_DIM));
+        }
+        col.push(idle_row)
+            .push(poll_row)
+            .push(
+                text(format!("{}: {cfg_path}", s.config_saved_at))
+                    .size(10)
+                    .color(theme::INK_FAINT),
+            )
+            .into()
     }
 }
 
@@ -1143,8 +1329,40 @@ fn export_app_icons(out_dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Initial window placement: the saved geometry when it is still on a
+/// connected monitor, otherwise the top-right corner of the main screen.
+fn initial_placement(config: &AppConfig) -> (window::Position, Size) {
+    if let Some(g) = config.window_geometry {
+        let size = Size::new(g.width.max(MIN_SIZE.width), g.height.max(MIN_SIZE.height));
+        // Check a point inside the title area rather than the exact corner.
+        if desktop::point_on_screen(g.x + 40.0, g.y + 20.0) {
+            return (window::Position::Specific(Point::new(g.x, g.y)), size);
+        }
+        return (window::Position::Default, size);
+    }
+    let position = if config.layer() == WindowLayer::Desktop {
+        window::Position::SpecificWith(|win, screen| {
+            Point::new((screen.width - win.width - 32.0).max(0.0), 32.0)
+        })
+    } else {
+        window::Position::Default
+    };
+    (position, DEFAULT_SIZE)
+}
+
+fn app_icon() -> Option<window::Icon> {
+    window::icon::from_file_data(
+        include_bytes!("../../../assets/icons/icon_256.png"),
+        Some(::image::ImageFormat::Png),
+    )
+    .ok()
+}
+
 fn main() -> iced::Result {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if !args.is_empty() {
+        desktop::attach_parent_console();
+    }
     if let Some(pos) = args.iter().position(|a| a == "--export-gif-frames") {
         let dir = args
             .get(pos + 1)
@@ -1182,14 +1400,38 @@ fn main() -> iced::Result {
         return Ok(());
     }
 
+    // Opening AgentStudio again (Start menu, desktop shortcut, sign-in entry)
+    // must not stack a second widget on the desktop.
+    if desktop::already_running() {
+        desktop::show_existing_instance();
+        return Ok(());
+    }
+
+    let config = AppConfig::load();
+    let (position, size) = initial_placement(&config);
+    let widget = config.layer() == WindowLayer::Desktop;
+
     iced::application(App::boot, App::update, App::view)
         .title(App::title)
         .theme(App::theme)
         .subscription(App::subscription)
         .window(window::Settings {
-            size: Size::new(392.0, 480.0),
-            min_size: Some(Size::new(360.0, 260.0)),
+            size,
+            position,
+            min_size: Some(MIN_SIZE),
             resizable: true,
+            decorations: !widget,
+            level: iced_level(config.layer()),
+            icon: app_icon(),
+            // Save the window geometry before closing (Alt+F4, close button).
+            exit_on_close_request: false,
+            #[cfg(windows)]
+            platform_specific: window::settings::PlatformSpecific {
+                skip_taskbar: widget,
+                undecorated_shadow: true,
+                corner_preference: window::settings::platform::CornerPreference::Round,
+                ..Default::default()
+            },
             ..Default::default()
         })
         .run()

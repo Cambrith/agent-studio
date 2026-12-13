@@ -1,5 +1,19 @@
 use serde::{Deserialize, Serialize};
 
+/// The user's locale name (for example `pt-BR`), from the Windows settings.
+#[cfg(windows)]
+fn windows_user_locale() -> Option<String> {
+    use windows_sys::Win32::Globalization::GetUserDefaultLocaleName;
+    const LOCALE_NAME_MAX_LENGTH: usize = 85;
+    let mut buf = [0u16; LOCALE_NAME_MAX_LENGTH];
+    // SAFETY: the buffer is valid for writes of `buf.len()` UTF-16 units.
+    let len = unsafe { GetUserDefaultLocaleName(buf.as_mut_ptr(), buf.len() as i32) };
+    if len <= 1 {
+        return None;
+    }
+    Some(String::from_utf16_lossy(&buf[..(len as usize - 1)]))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum Lang {
@@ -20,6 +34,13 @@ impl Lang {
                     return Lang::En;
                 }
             }
+        }
+        // Windows does not set LANG/LC_*; ask the system for the user's locale.
+        #[cfg(windows)]
+        if let Some(name) = windows_user_locale()
+            && name.to_lowercase().starts_with("pt")
+        {
+            return Lang::PtBr;
         }
         Lang::En
     }
