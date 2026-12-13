@@ -114,10 +114,10 @@ Get-FileHash .\agent-studio_<versão>_x64-setup.exe -Algorithm SHA256
 
 Quando o instalador terminar, deixe marcada a opção **Run AgentStudio** e clique em **Finish**. O AgentStudio abre como um widget na sua área de trabalho, no canto superior direito:
 
-- **Ele fica na área de trabalho.** Fica atrás das outras janelas, continua visível quando você aperta `Win+D` ou clica em **Mostrar área de trabalho**, e não ocupa botão na barra de tarefas.
+- **Ele fica na área de trabalho.** Fica atrás das outras janelas, continua visível quando você aperta `Win+D` ou clica em **Mostrar área de trabalho**, e não ocupa botão na barra de tarefas. A cada dois segundos ele confere se continua na área de trabalho, então reinícios do Explorer e apps de papel de parede animado (como o Lively Wallpaper) não o escondem.
 - **Mover:** segure o widget em qualquer ponto fora dos botões e arraste para qualquer lugar da área de trabalho. **Redimensionar:** arraste a alça no canto inferior direito. Posição e tamanho ficam salvos para a próxima vez.
-- **Estúdio e Histórico:** as duas abas abaixo do título mostram o estúdio ao vivo e as sessões anteriores.
-- **Ajustes:** clique no ícone de engrenagem (⚙) no canto superior direito; clique de novo para voltar. Os ajustes são salvos automaticamente.
+- **Layout minimalista:** uma linha fina no topo reúne as abas **Estúdio** e **Histórico** à esquerda e o status, a engrenagem e o `×` à direita. O resto do widget é do estúdio e dos agentes que estão trabalhando, uma linha para cada, então todos aparecem sem rolar. Clique em uma linha para ver detalhes como o checklist e o comando para retomar a sessão.
+- **Ajustes:** clique na engrenagem no canto superior direito; clique de novo para voltar. Os ajustes são salvos automaticamente.
 - **Idioma:** em **Ajustes > Idioma**, escolha **English** ou **Português (BR)**. **Auto** segue o idioma de exibição do Windows. Esses são os dois idiomas suportados por enquanto.
 - **Fechar:** clique no `×` no canto superior direito. Para abrir de novo, use o menu Iniciar ou o atalho da área de trabalho. Abrir com ele já aberto não cria uma segunda cópia.
 - **Inicia com o Windows:** ligado por padrão, então o widget volta depois de reiniciar o PC. Desligue em **Ajustes > Iniciar com o Windows**.

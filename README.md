@@ -114,10 +114,10 @@ Get-FileHash .\agent-studio_<version>_x64-setup.exe -Algorithm SHA256
 
 When the installer finishes, leave **Run AgentStudio** checked and click **Finish**. AgentStudio opens as a widget on your desktop, in the top right corner:
 
-- **It lives on the desktop.** It stays behind your other windows, it stays visible when you press `Win+D` or click **Show desktop**, and it has no taskbar button.
+- **It lives on the desktop.** It stays behind your other windows, it stays visible when you press `Win+D` or click **Show desktop**, and it has no taskbar button. It checks every two seconds that it is still on the desktop, so Explorer restarts and animated wallpaper apps (such as Lively Wallpaper) do not hide it.
 - **Move it:** hold the widget anywhere outside its buttons and drag it to any spot on your desktop. **Resize it:** drag the grip in the bottom right corner. Position and size are saved for the next start.
-- **Studio and History:** the two tabs under the title show the live studio and past sessions.
-- **Settings:** click the gear icon (⚙) in the top right corner; click it again to go back. Settings are saved automatically.
+- **Minimal layout:** one slim row at the top holds the **Studio** and **History** tabs on the left and the status, the gear icon and `×` on the right. The rest of the widget belongs to the studio and to the agents that are working, one line each, so they all show without scrolling. Click a line to see details such as the checklist and the resume command.
+- **Settings:** click the gear icon in the top right corner; click it again to go back. Settings are saved automatically.
 - **Language:** in **Settings > Language**, choose **English** or **Português (BR)**. **Auto** follows the Windows display language. These are the two languages supported for now.
 - **Close it:** click the `×` in the top right corner. Open it again from the Start menu or the desktop shortcut. Opening it while it is already running does not start a second copy.
 - **Starts with Windows:** on by default, so the widget is back after a restart. Turn it off in **Settings > Start with Windows**.

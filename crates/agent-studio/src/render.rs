@@ -261,10 +261,9 @@ impl StudioRenderer {
                     }
                 }
                 IdleAct::Sketch => {
-                    let pad_x = px - 2;
-                    let pad_y = top_y + 9;
-                    c.fill_rect(pad_x, pad_y, 5, 3, hex("#f8fafc"));
-                    c.fill_rect(pad_x, pad_y, 5, 1, hex("#d97757"));
+                    // No prop: a notepad drawn here covered Claude's body with a
+                    // white patch while he sat at the desk. The seated pose and
+                    // the lit monitor already show what he is doing.
                 }
                 IdleAct::Nap => {
                     let z_x = px + 4;

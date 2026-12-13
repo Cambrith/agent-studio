@@ -38,10 +38,11 @@ mod windows_impl {
     use windows_sys::Win32::UI::HiDpi::GetDpiForSystem;
     use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        FindWindowW, GWL_EXSTYLE, GetWindowLongPtrW, HWND_BOTTOM, HWND_NOTOPMOST, SC_MINIMIZE,
-        SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
-        SetForegroundWindow, SetWindowLongPtrW, SetWindowPos, ShowWindow, WINDOWPOS, WM_SYSCOMMAND,
-        WM_WINDOWPOSCHANGING, WS_EX_APPWINDOW, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+        FindWindowExW, FindWindowW, GWL_EXSTYLE, GetWindowLongPtrW, HWND_NOTOPMOST, IsIconic,
+        IsWindowVisible, SC_MINIMIZE, SW_SHOWNOACTIVATE, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+        SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetForegroundWindow, SetWindowLongPtrW, SetWindowPos,
+        ShowWindow, WINDOWPOS, WM_SYSCOMMAND, WM_WINDOWPOSCHANGING, WS_EX_APPWINDOW,
+        WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
     };
 
     /// Title of the main window; used to find a running copy.
@@ -53,18 +54,14 @@ mod windows_impl {
 
     /// Whether the subclass should keep the window at the bottom of the z-order.
     static PINNED: AtomicBool = AtomicBool::new(false);
-    /// The desktop itself is the foreground window ("Show desktop", Win+D, or a
-    /// click on the wallpaper). The widget then sits just above it instead of
-    /// at the very bottom, where the raised desktop would cover it.
-    static DESKTOP_IN_FRONT: AtomicBool = AtomicBool::new(false);
     /// The pinned main window, as an integer HWND.
     static MAIN_HWND: AtomicIsize = AtomicIsize::new(0);
     static HOOKED: AtomicBool = AtomicBool::new(false);
-    /// The desktop window that last took the foreground.
-    static DESKTOP_HWND: AtomicIsize = AtomicIsize::new(0);
     /// Remaining timer ticks during which the widget follows the desktop.
     static RETRIES: AtomicUsize = AtomicUsize::new(0);
     const TIMER_ID: usize = 0xA6E5;
+    /// Periodic check that the widget is still visible on the desktop.
+    const HEARTBEAT_ID: usize = 0xA6E6;
 
     fn wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(std::iter::once(0)).collect()
@@ -189,14 +186,14 @@ mod windows_impl {
                 WM_WINDOWPOSCHANGING => {
                     // SAFETY: for this message lparam points to a WINDOWPOS.
                     let pos = unsafe { &mut *(lparam as *mut WINDOWPOS) };
-                    if DESKTOP_IN_FRONT.load(Ordering::Relaxed) {
-                        // Stay where the foreground hook put us (above the desktop).
-                        if pos.hwndInsertAfter == HWND_BOTTOM {
-                            pos.flags |= SWP_NOZORDER;
+                    if pos.flags & SWP_NOZORDER == 0 {
+                        // Whatever asked to move us in the z-order, the widget
+                        // goes right above the desktop: behind every app
+                        // window, never behind the desktop itself.
+                        match insert_target(hwnd) {
+                            Some(after) => pos.hwndInsertAfter = after,
+                            None => pos.flags |= SWP_NOZORDER,
                         }
-                    } else {
-                        pos.hwndInsertAfter = HWND_BOTTOM;
-                        pos.flags &= !SWP_NOZORDER;
                     }
                 }
                 // "Show desktop" (Win+D) and the taskbar must not minimize a
@@ -204,7 +201,7 @@ mod windows_impl {
                 WM_SYSCOMMAND if (wparam & 0xFFF0) as u32 == SC_MINIMIZE => return 0,
                 WM_TIMER if wparam == TIMER_ID => {
                     let left = RETRIES.load(Ordering::Relaxed);
-                    if left == 0 || !DESKTOP_IN_FRONT.load(Ordering::Relaxed) {
+                    if left == 0 {
                         // SAFETY: stopping our own timer.
                         unsafe {
                             KillTimer(hwnd, TIMER_ID);
@@ -215,6 +212,10 @@ mod windows_impl {
                     }
                     return 0;
                 }
+                WM_TIMER if wparam == HEARTBEAT_ID => {
+                    ensure_on_desktop(hwnd);
+                    return 0;
+                }
                 _ => {}
             }
         }
@@ -222,15 +223,123 @@ mod windows_impl {
         unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) }
     }
 
-    fn is_desktop_window(hwnd: HWND) -> bool {
-        let mut buf = [0u16; 32];
+    fn class_of(hwnd: HWND) -> String {
+        let mut buf = [0u16; 64];
         // SAFETY: the buffer is valid for `buf.len()` UTF-16 units.
         let n = unsafe { GetClassNameW(hwnd, buf.as_mut_ptr(), buf.len() as i32) };
         if n <= 0 {
-            return false;
+            return String::new();
         }
-        let class = String::from_utf16_lossy(&buf[..n as usize]);
-        class == "Progman" || class == "WorkerW"
+        String::from_utf16_lossy(&buf[..n as usize])
+    }
+
+    /// The window that shows the desktop icons (it hosts `SHELLDLL_DefView`).
+    /// On Windows 11 that is `Progman`; on Windows 10, and with animated
+    /// wallpaper apps such as Lively or Wallpaper Engine, it can be one of the
+    /// `WorkerW` windows instead. The widget must sit directly above it.
+    fn desktop_anchor() -> HWND {
+        let progman = wide("Progman");
+        let worker = wide("WorkerW");
+        let defview = wide("SHELLDLL_DefView");
+        // SAFETY: valid NUL-terminated class names; null handles are checked.
+        unsafe {
+            let pm = FindWindowW(progman.as_ptr(), std::ptr::null());
+            if !pm.is_null()
+                && !FindWindowExW(pm, std::ptr::null_mut(), defview.as_ptr(), std::ptr::null())
+                    .is_null()
+            {
+                return pm;
+            }
+            let mut w = FindWindowExW(
+                std::ptr::null_mut(),
+                std::ptr::null_mut(),
+                worker.as_ptr(),
+                std::ptr::null(),
+            );
+            while !w.is_null() {
+                if !FindWindowExW(w, std::ptr::null_mut(), defview.as_ptr(), std::ptr::null())
+                    .is_null()
+                {
+                    return w;
+                }
+                w = FindWindowExW(std::ptr::null_mut(), w, worker.as_ptr(), std::ptr::null());
+            }
+            pm
+        }
+    }
+
+    /// Where `SetWindowPos` should insert the widget so it ends up directly
+    /// above the desktop, or `None` when it is already there.
+    fn insert_target(main: HWND) -> Option<HWND> {
+        let desk = desktop_anchor();
+        if desk.is_null() {
+            return None;
+        }
+        // SAFETY: plain Win32 calls on window handles; stale handles only
+        // make the calls fail.
+        unsafe {
+            let above = GetWindow(desk, GW_HWNDPREV);
+            if above == main {
+                return None;
+            }
+            // Right after "Show desktop" the desktop sits just under the
+            // topmost windows. Inserting after a topmost window would make the
+            // widget topmost too, so go to the top of the normal windows.
+            if above.is_null()
+                || (GetWindowLongPtrW(above, GWL_EXSTYLE) & WS_EX_TOPMOST as isize) != 0
+            {
+                return Some(HWND_TOP);
+            }
+            Some(above)
+        }
+    }
+
+    /// Puts the widget directly above the desktop window in the z-order.
+    fn place_above_desktop(main: HWND) {
+        if let Some(after) = insert_target(main) {
+            // SAFETY: plain Win32 call on our live window.
+            unsafe {
+                SetWindowPos(
+                    main,
+                    after,
+                    0,
+                    0,
+                    0,
+                    0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+                );
+            }
+        }
+    }
+
+    /// Periodic safety net: brings the widget back if anything hid it,
+    /// minimized it or pushed it behind the desktop (an Explorer restart, a
+    /// wallpaper app reordering its windows, a display change).
+    fn ensure_on_desktop(main: HWND) {
+        // SAFETY: plain Win32 calls on window handles.
+        unsafe {
+            if IsWindowVisible(main) == 0 || IsIconic(main) != 0 {
+                ShowWindow(main, SW_SHOWNOACTIVATE);
+            }
+            let desk = desktop_anchor();
+            if desk.is_null() {
+                return;
+            }
+            // Walk up from the desktop: the widget must come before any other
+            // visible window, otherwise something is between them (or the
+            // widget is below the desktop).
+            let mut w = GetWindow(desk, GW_HWNDPREV);
+            while !w.is_null() && w != main {
+                if IsWindowVisible(w) != 0 {
+                    place_above_desktop(main);
+                    return;
+                }
+                w = GetWindow(w, GW_HWNDPREV);
+            }
+            if w.is_null() {
+                place_above_desktop(main);
+            }
+        }
     }
 
     /// Called by Windows on the UI thread whenever the foreground window changes.
@@ -247,10 +356,9 @@ mod windows_impl {
         if main.is_null() || !PINNED.load(Ordering::Relaxed) || fg == main {
             return;
         }
-        if is_desktop_window(fg) {
-            DESKTOP_IN_FRONT.store(true, Ordering::Relaxed);
-            DESKTOP_HWND.store(fg as isize, Ordering::Relaxed);
-            place_above_desktop(main);
+        place_above_desktop(main);
+        let class = class_of(fg);
+        if class == "Progman" || class == "WorkerW" {
             // Explorer raises the desktop a moment after it takes the
             // foreground ("Show desktop" animates), so follow it for ~1 s.
             RETRIES.store(8, Ordering::Relaxed);
@@ -258,56 +366,8 @@ mod windows_impl {
             unsafe {
                 SetTimer(main, TIMER_ID, 120, None);
             }
-        } else {
-            DESKTOP_IN_FRONT.store(false, Ordering::Relaxed);
-            // SAFETY: plain Win32 call on a live window handle.
-            unsafe {
-                SetWindowPos(
-                    main,
-                    HWND_BOTTOM,
-                    0,
-                    0,
-                    0,
-                    0,
-                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-                );
-            }
         }
     }
-
-    /// Puts the widget directly above the desktop window in the z-order.
-    fn place_above_desktop(main: HWND) {
-        let desk = DESKTOP_HWND.load(Ordering::Relaxed) as HWND;
-        if desk.is_null() {
-            return;
-        }
-        // SAFETY: plain Win32 calls on window handles; stale handles only
-        // make the calls fail.
-        unsafe {
-            let above = GetWindow(desk, GW_HWNDPREV);
-            if above == main {
-                return;
-            }
-            // Inserting below a topmost window could make the widget topmost.
-            let after = if above.is_null()
-                || (GetWindowLongPtrW(above, GWL_EXSTYLE) & WS_EX_TOPMOST as isize) != 0
-            {
-                HWND_TOP
-            } else {
-                above
-            };
-            SetWindowPos(
-                main,
-                after,
-                0,
-                0,
-                0,
-                0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
-            );
-        }
-    }
-
     /// Pins the window to the desktop (`desktop = true`) or turns it back into
     /// a regular window. `raw` is the Win32 `HWND` as an integer.
     pub fn apply_layer(raw: isize, desktop: bool) {
@@ -317,7 +377,6 @@ mod windows_impl {
         }
         PINNED.store(desktop, Ordering::Relaxed);
         MAIN_HWND.store(raw, Ordering::Relaxed);
-        DESKTOP_IN_FRONT.store(false, Ordering::Relaxed);
         // SAFETY: `hwnd` is the live main window, owned by this (UI) thread.
         // The WinEvent hook is out-of-context and delivered through this
         // thread's message loop, so it never runs concurrently with the UI.
@@ -344,7 +403,17 @@ mod windows_impl {
                 ex |= WS_EX_APPWINDOW as isize;
             }
             SetWindowLongPtrW(hwnd, GWL_EXSTYLE, ex);
-            let after = if desktop { HWND_BOTTOM } else { HWND_NOTOPMOST };
+            if desktop {
+                // Check every 2 s that the widget is still on the desktop.
+                SetTimer(hwnd, HEARTBEAT_ID, 2000, None);
+            } else {
+                KillTimer(hwnd, HEARTBEAT_ID);
+            }
+            let after = if desktop {
+                insert_target(hwnd).unwrap_or(HWND_TOP)
+            } else {
+                HWND_NOTOPMOST
+            };
             SetWindowPos(
                 hwnd,
                 after,

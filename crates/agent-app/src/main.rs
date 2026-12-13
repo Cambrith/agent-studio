@@ -18,15 +18,19 @@ use chrono::Timelike;
 use iced::widget::image::{FilterMethod, Handle as ImageHandle};
 use iced::widget::{
     Column, Container, Row, Space, button, column, container, image, mouse_area, row, scrollable,
-    text, tooltip,
+    stack, text, tooltip,
 };
 use iced::{
     Alignment, Color, Element, Length, Point, Size, Subscription, Task, Theme, mouse, window,
 };
 
-const DEFAULT_SIZE: Size = Size::new(392.0, 480.0);
-/// Narrower than this and the settings chips get clipped.
-const MIN_SIZE: Size = Size::new(392.0, 260.0);
+/// Fits the studio at 2x (352 x 136) plus three working agents, no scrolling.
+const DEFAULT_SIZE: Size = Size::new(368.0, 268.0);
+const MIN_SIZE: Size = Size::new(368.0, 200.0);
+/// Outer padding and spacing of the widget.
+const PAD: f32 = 8.0;
+/// Height of the header row and of its buttons.
+const HEADER_H: f32 = 24.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -67,6 +71,9 @@ struct App {
     sim: StudioSim,
     renderer: StudioRenderer,
     stage_handle: ImageHandle,
+    icons: Icons,
+    /// Current inner width of the window, used to scale the studio.
+    win_width: f32,
     expanded_key: Option<String>,
     copied_tag: Option<String>,
     poll_in_flight: bool,
@@ -138,6 +145,7 @@ impl App {
         // location of the .exe (it may have been reinstalled or moved).
         let _ = desktop::set_autostart(config.start_with_system);
         let decorated = config.layer() != WindowLayer::Desktop;
+        let initial_width = initial_placement(&config).1.width;
 
         (
             Self {
@@ -148,6 +156,8 @@ impl App {
                 sim,
                 renderer,
                 stage_handle,
+                icons: Icons::new(),
+                win_width: initial_width,
                 expanded_key: None,
                 copied_tag: None,
                 poll_in_flight: false,
@@ -313,8 +323,14 @@ impl App {
                     // Ignore transient tiny sizes Windows reports while the
                     // window is created or hidden.
                     window::Event::Resized(s)
+                        if s.width >= 1.0 && s.width < MIN_SIZE.width - 1.0 =>
+                    {
+                        self.win_width = s.width;
+                    }
+                    window::Event::Resized(s)
                         if s.width >= MIN_SIZE.width - 1.0 && s.height >= MIN_SIZE.height - 1.0 =>
                     {
+                        self.win_width = s.width;
                         geo.width = s.width;
                         geo.height = s.height;
                         self.geometry_dirty = true;
@@ -376,62 +392,39 @@ impl App {
 
     fn view(&self) -> Element<'_, Message> {
         let s = i18n::strings(self.lang);
-
-        // Header
-        let status_pill = self.render_status_pill(&s);
+        let widget = self.config.layer() == WindowLayer::Desktop;
         let in_settings = self.tab == Tab::Settings;
-        // Settings open from a gear icon; pressing it again goes back.
+
+        // One slim row: tabs on the left, status, settings and close on the
+        // right. Everything else is room for the studio and the agents.
         let gear = tooltip(
-            button(text("⚙").size(13))
-                .padding([1, 7])
-                .style(theme::chip_btn_style(in_settings))
-                .on_press(Message::SetTab(if in_settings {
+            icon_button(
+                &self.icons.gear,
+                in_settings,
+                Message::SetTab(if in_settings {
                     Tab::Live
                 } else {
                     Tab::Settings
-                })),
+                }),
+            ),
             container(text(s.tab_settings).size(10).color(theme::INK))
                 .padding([3, 7])
-                .style(theme::app_shell_style),
+                .style(theme::tooltip_style),
             tooltip::Position::Bottom,
         );
-
-        let widget = self.config.layer() == WindowLayer::Desktop;
-
-        // As a borderless desktop widget there is no system title bar, so the
-        // title row is the drag handle and carries its own close button.
-        let title_row = row![
-            text(s.app_title).size(14).color(theme::INK),
-            Space::new().width(Length::Fill),
-        ]
-        .align_y(Alignment::Center)
-        .width(Length::Fill);
-        let title: Element<'_, Message> = if widget {
-            mouse_area(container(title_row).padding([4, 0]))
-                .on_press(Message::DragWindow)
-                .interaction(mouse::Interaction::Grab)
-                .into()
-        } else {
-            title_row.into()
-        };
-
-        let mut header = row![title, status_pill, gear,]
-            .spacing(6)
-            .align_y(Alignment::Center);
-        if widget {
-            header = header.push(
-                button(text("×").size(13))
-                    .padding([1, 7])
-                    .style(theme::chip_btn_style(false))
-                    .on_press(Message::CloseApp),
-            );
-        }
-
-        let nav = row![
+        let mut header = row![
             nav_tab(s.tab_live, self.tab == Tab::Live, Tab::Live),
             nav_tab(s.tab_history, self.tab == Tab::History, Tab::History),
+            Space::new().width(Length::Fill),
+            self.render_status_pill(&s),
+            gear,
         ]
-        .spacing(6);
+        .spacing(4)
+        .height(HEADER_H)
+        .align_y(Alignment::Center);
+        if widget {
+            header = header.push(icon_button(&self.icons.close, false, Message::CloseApp));
+        }
 
         let body: Element<'_, Message> = match self.tab {
             Tab::Live => self.view_live(&s),
@@ -439,40 +432,47 @@ impl App {
             Tab::Settings => self.view_settings(&s),
         };
 
-        let mut content = column![header, nav, scrollable(body).height(Length::Fill)]
-            .spacing(10)
-            .padding(14)
+        // A thin scrollbar in its own gutter, so it never covers buttons.
+        let scroll = scrollable(body)
+            .height(Length::Fill)
+            .direction(scrollable::Direction::Vertical(
+                scrollable::Scrollbar::new()
+                    .width(3)
+                    .scroller_width(3)
+                    .spacing(4),
+            ));
+        let content = column![header, scroll]
+            .spacing(PAD)
+            .padding(PAD)
             .width(Length::Fill)
             .height(Length::Fill);
-        if widget {
-            // Borderless windows have no resize border: offer a corner grip.
-            let grip = mouse_area(text("◢").size(12).color(theme::INK_FAINT))
-                .on_press(Message::ResizeWindow)
-                .interaction(mouse::Interaction::ResizingDiagonallyDown);
-            content = content
-                .push(row![Space::new().width(Length::Fill), grip])
-                .padding(iced::Padding {
-                    top: 14.0,
-                    right: 8.0,
-                    bottom: 2.0,
-                    left: 14.0,
-                });
-        }
 
         let shell = container(content)
             .width(Length::Fill)
             .height(Length::Fill)
             .style(theme::app_shell_style);
-        if widget {
-            // Hold anywhere on the widget and drag to move it. Buttons, cards,
-            // the scrollbar and the resize grip handle their own clicks first,
-            // so this only fires on empty areas, labels and the studio scene.
-            mouse_area(shell).on_press(Message::DragWindow).into()
-        } else {
-            shell.into()
+        if !widget {
+            return shell.into();
         }
+        // Borderless windows have no resize border: a small corner grip sits
+        // on top of the content instead of taking a row of its own.
+        let grip = mouse_area(text("◢").size(10).color(theme::INK_FAINT))
+            .on_press(Message::ResizeWindow)
+            .interaction(mouse::Interaction::ResizingDiagonallyDown);
+        let layered = stack![
+            shell,
+            container(grip)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .align_x(Alignment::End)
+                .align_y(Alignment::End)
+                .padding([1, 3]),
+        ];
+        // Hold anywhere on the widget and drag to move it. Buttons, rows, the
+        // scrollbar and the resize grip handle their own clicks first, so this
+        // only fires on empty areas, labels and the studio scene.
+        mouse_area(layered).on_press(Message::DragWindow).into()
     }
-
     fn render_status_pill<'a>(&self, s: &i18n::Strings) -> Container<'a, Message> {
         let wait_n = self.snapshot.waiting;
         let work_n = self.snapshot.summary.working;
@@ -501,7 +501,9 @@ impl App {
         };
 
         container(text(lbl).size(11).color(col))
-            .padding([4, 9])
+            .height(HEADER_H)
+            .center_y(HEADER_H)
+            .padding([0, 9])
             .style(theme::pill_style(
                 Color { a: 0.14, ..col },
                 Color { a: 0.35, ..col },
@@ -509,39 +511,87 @@ impl App {
     }
 
     fn view_live<'a>(&'a self, s: &i18n::Strings) -> Element<'a, Message> {
-        let mut col = Column::new().spacing(10).width(Length::Fill);
+        let mut col = Column::new().spacing(PAD).width(Length::Fill);
 
         if !self.config.compact_mode {
+            // The studio fills the width at the largest whole-pixel scale, so
+            // the pixel art stays crisp.
+            let avail = (self.win_width - 2.0 * PAD).max(NATIVE_W as f32);
+            let scale = (avail / NATIVE_W as f32).floor().clamp(1.0, 6.0);
             let stage_img = image(self.stage_handle.clone())
-                .width(352)
-                .height(136)
+                .width(NATIVE_W as f32 * scale)
+                .height(NATIVE_H as f32 * scale)
                 .filter_method(FilterMethod::Nearest);
-            let stage_box = container(stage_img)
-                .width(Length::Fill)
-                .center_x(Length::Fill)
-                .padding([2, 0])
-                .style(theme::stage_box_style);
-            col = col.push(stage_box);
+            col = col.push(container(stage_img).center_x(Length::Fill));
         }
 
-        let visible: Vec<&'a AgentGroup> = self
+        // Who is working right now, one line each, so they all show without
+        // scrolling. Idle agents are already visible in the studio.
+        let working: Vec<&'a AgentGroup> = self
             .snapshot
             .agents
             .iter()
-            .filter(|a| !self.config.hide_idle_agents || a.state != AgentState::Idle)
-            .take(5)
+            .filter(|a| a.state != AgentState::Idle)
             .collect();
 
-        if visible.is_empty() {
+        if working.is_empty() {
             col = col.push(self.view_standby(s));
             return col.into();
         }
 
-        for agent in visible {
-            col = col.push(self.view_agent_card(s, agent));
+        let mut rows = Column::new().spacing(2).width(Length::Fill);
+        for agent in working {
+            if self.expanded_key.as_deref() == Some(agent.key.as_str()) {
+                rows = rows.push(self.view_agent_card(s, agent));
+            } else {
+                rows = rows.push(self.view_agent_row(agent));
+            }
         }
+        col.push(rows).into()
+    }
 
-        col.into()
+    /// A single line per working agent: state dot, name, current task and
+    /// checklist progress. Clicking it opens the full card.
+    fn view_agent_row<'a>(&'a self, a: &'a AgentGroup) -> Element<'a, Message> {
+        let st_col = i18n::state_color(a.state);
+        let task = if !a.focus.is_empty() {
+            a.focus.clone()
+        } else if !a.task.is_empty() {
+            a.task.clone()
+        } else {
+            a.state.badge(self.lang).to_string()
+        };
+        let mut line = row![
+            text("●").size(8).color(st_col),
+            text(a.name.clone()).size(11).color(theme::INK),
+            container(
+                text(task)
+                    .size(11)
+                    .color(if a.state == AgentState::Wait {
+                        theme::WAIT_AMBER
+                    } else {
+                        theme::INK_DIM
+                    })
+                    .wrapping(text::Wrapping::None),
+            )
+            .width(Length::Fill)
+            .clip(true),
+        ]
+        .spacing(6)
+        .align_y(Alignment::Center);
+        if a.steps_total > 0 {
+            line = line.push(
+                text(format!("{}/{}", a.steps_done, a.steps_total))
+                    .size(10)
+                    .color(theme::INK_FAINT),
+            );
+        }
+        button(line)
+            .padding([4, 6])
+            .width(Length::Fill)
+            .style(theme::row_btn_style())
+            .on_press(Message::ToggleExpand(a.key.clone()))
+            .into()
     }
 
     fn view_standby<'a>(&'a self, s: &i18n::Strings) -> Element<'a, Message> {
@@ -1039,9 +1089,84 @@ impl App {
     }
 }
 
+/// Pixel-art icons for the header buttons, drawn at their native size so they
+/// sit exactly in the middle of their square buttons.
+struct Icons {
+    gear: [ImageHandle; 2],
+    close: [ImageHandle; 2],
+}
+
+impl Icons {
+    fn new() -> Self {
+        // 11 x 11 gear with eight teeth and a hole in the middle.
+        const GEAR: [&str; 11] = [
+            "....###....",
+            ".#..###..#.",
+            "..#######..",
+            "..##...##..",
+            "####...####",
+            "####...####",
+            "####...####",
+            "..##...##..",
+            "..#######..",
+            ".#..###..#.",
+            "....###....",
+        ];
+        // 11 x 11 close cross, two pixels thick.
+        const CLOSE: [&str; 11] = [
+            "...........",
+            "...........",
+            "..##...##..",
+            "..###.###..",
+            "...#####...",
+            "....###....",
+            "...#####...",
+            "..###.###..",
+            "..##...##..",
+            "...........",
+            "...........",
+        ];
+        let paint = |rows: &[&str; 11], c: Color| {
+            let mut rgba = Vec::with_capacity(11 * 11 * 4);
+            for r in rows {
+                for ch in r.chars() {
+                    let a = if ch == '#' { 255 } else { 0 };
+                    rgba.extend_from_slice(&[
+                        (c.r * 255.0) as u8,
+                        (c.g * 255.0) as u8,
+                        (c.b * 255.0) as u8,
+                        a,
+                    ]);
+                }
+            }
+            ImageHandle::from_rgba(11, 11, rgba)
+        };
+        Self {
+            gear: [paint(&GEAR, theme::INK_DIM), paint(&GEAR, theme::ACCENT)],
+            close: [paint(&CLOSE, theme::INK_DIM), paint(&CLOSE, theme::INK)],
+        }
+    }
+}
+
+/// A square header button with a centered pixel icon.
+fn icon_button<'a>(icon: &[ImageHandle; 2], active: bool, msg: Message) -> Element<'a, Message> {
+    let img = image(icon[usize::from(active)].clone())
+        .width(11)
+        .height(11)
+        .filter_method(FilterMethod::Nearest);
+    button(container(img).center(Length::Fill))
+        .width(HEADER_H)
+        .height(HEADER_H)
+        .padding(0)
+        .style(theme::chip_btn_style(active))
+        .on_press(msg)
+        .into()
+}
+
 fn nav_tab<'a>(label: &'a str, active: bool, target: Tab) -> Element<'a, Message> {
-    button(text(label).size(11))
-        .padding([4, 10])
+    button(container(text(label).size(11)).center_y(Length::Fill))
+        .height(HEADER_H)
+        .padding([0, 10])
         .style(theme::chip_btn_style(active))
         .on_press(Message::SetTab(target))
         .into()
