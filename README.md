@@ -120,7 +120,7 @@ When the installer finishes, leave **Run AgentStudio** checked and click **Finis
 - **Settings:** click the settings icon (three sliders) in the top right corner; click it again to go back. Settings are saved automatically.
 - **Language:** in **Settings > Language**, choose **English** or **Português (BR)**. **Auto** follows the Windows display language. These are the two languages supported for now.
 - **Close it:** click the `×` in the top right corner. Open it again from the Start menu or the desktop shortcut. Opening it while it is already running does not start a second copy.
-- **Starts with Windows:** on by default, so the widget is back after a restart. Turn it off in **Settings > Start with Windows**.
+- **Starts with Windows:** on by default, so the widget is back a few seconds after you sign in, in the same spot and at the same size you left it. AgentStudio registers a sign-in task in Task Scheduler (per user, no administrator rights), so it does not wait in line behind the other startup apps. Turn it off in **Settings > Start with Windows**.
 - **Prefer a normal window?** In **Settings > Window**, pick **Normal** (title bar and taskbar button) or **Always on top**.
 - **Uninstall:** **Settings > Apps > Installed apps > AgentStudio > Uninstall**. The uninstaller closes the widget, removes the startup entry, and offers to delete your settings (`%APPDATA%\agent-studio`).
 

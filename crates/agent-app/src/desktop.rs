@@ -50,6 +50,8 @@ mod windows_impl {
     const MUTEX_NAME: &str = "Local\\io.github.cambrith.agent-studio";
     const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
     const RUN_VALUE: &str = "AgentStudio";
+    /// Task Scheduler task that starts the widget at sign-in.
+    const TASK_NAME: &str = "AgentStudio";
     const SUBCLASS_ID: usize = 0xA6E4;
 
     /// Whether the subclass should keep the window at the bottom of the z-order.
@@ -104,14 +106,138 @@ mod windows_impl {
         }
     }
 
-    /// Adds or removes AgentStudio from the programs started at sign-in
-    /// (`HKCU\Software\Microsoft\Windows\CurrentVersion\Run`). Per user, no
-    /// administrator rights needed, visible in Task Manager > Startup apps.
+    /// Adds or removes AgentStudio from the programs started at sign-in.
+    ///
+    /// The main mechanism is a per-user Task Scheduler task with a logon
+    /// trigger. Entries in the `Run` registry key are started by Explorer one
+    /// after another, each waiting up to about 30 s, so on a machine with a few
+    /// startup apps the widget showed up minutes after sign-in. The task starts
+    /// it a few seconds after sign-in instead. The `Run` entry stays only as a
+    /// fallback for systems where the task cannot be created. No administrator
+    /// rights are needed for either.
     pub fn set_autostart(enabled: bool) -> Result<(), String> {
-        let key = wide(RUN_KEY);
-        let value = wide(RUN_VALUE);
         if enabled {
             let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+            match create_logon_task(&exe) {
+                Ok(()) => set_run_entry(None),
+                Err(task_err) => {
+                    set_run_entry(Some(&exe)).map_err(|run_err| format!("{task_err}; {run_err}"))
+                }
+            }
+        } else {
+            // A missing task is not an error.
+            let _ = schtasks(&["/Delete", "/TN", TASK_NAME, "/F"]);
+            set_run_entry(None)
+        }
+    }
+
+    /// Runs `schtasks.exe` without flashing a console window.
+    fn schtasks(args: &[&str]) -> Result<(), String> {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let out = std::process::Command::new("schtasks.exe")
+            .args(args)
+            .creation_flags(CREATE_NO_WINDOW)
+            .output()
+            .map_err(|e| format!("schtasks: {e}"))?;
+        if out.status.success() {
+            Ok(())
+        } else {
+            Err(format!("schtasks exited with {}", out.status))
+        }
+    }
+
+    fn xml_escape(s: &str) -> String {
+        s.replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;")
+            .replace('"', "&quot;")
+    }
+
+    /// Task definition: start at this user's sign-in, 3 s later, at normal
+    /// priority, on battery too, never stopped after a time limit.
+    pub(crate) fn logon_task_xml(exe: &str, dir: &str, user: &str) -> String {
+        let (exe, dir, user) = (xml_escape(exe), xml_escape(dir), xml_escape(user));
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Author>AgentStudio</Author>
+    <Description>Shows the AgentStudio widget on the desktop when you sign in. Turn it off in AgentStudio settings.</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <LogonTrigger>
+      <Enabled>true</Enabled>
+      <UserId>{user}</UserId>
+      <Delay>PT3S</Delay>
+    </LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>{user}</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>false</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings>
+      <StopOnIdleEnd>false</StopOnIdleEnd>
+      <RestartOnIdle>false</RestartOnIdle>
+    </IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>4</Priority>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>"{exe}"</Command>
+      <WorkingDirectory>{dir}</WorkingDirectory>
+    </Exec>
+  </Actions>
+</Task>
+"#
+        )
+    }
+
+    fn create_logon_task(exe: &std::path::Path) -> Result<(), String> {
+        let user = match (std::env::var("USERDOMAIN"), std::env::var("USERNAME")) {
+            (Ok(d), Ok(u)) if !d.is_empty() => format!("{d}\\{u}"),
+            (_, Ok(u)) => u,
+            _ => return Err("unknown user name".into()),
+        };
+        let dir = exe
+            .parent()
+            .map(|p| p.display().to_string())
+            .unwrap_or_default();
+        let xml = logon_task_xml(&exe.display().to_string(), &dir, &user);
+        // schtasks reads the definition from a UTF-16 file with a BOM.
+        let mut bytes = vec![0xFF, 0xFE];
+        for u in xml.encode_utf16() {
+            bytes.extend_from_slice(&u.to_le_bytes());
+        }
+        let path =
+            std::env::temp_dir().join(format!("agent-studio-task-{}.xml", std::process::id()));
+        std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
+        let path_str = path.display().to_string();
+        let result = schtasks(&["/Create", "/TN", TASK_NAME, "/XML", &path_str, "/F"]);
+        let _ = std::fs::remove_file(&path);
+        result
+    }
+
+    /// Writes (`Some(exe)`) or removes (`None`) the `Run` registry fallback.
+    fn set_run_entry(exe: Option<&std::path::Path>) -> Result<(), String> {
+        let key = wide(RUN_KEY);
+        let value = wide(RUN_VALUE);
+        if let Some(exe) = exe {
             let data = wide(&format!("\"{}\"", exe.display()));
             // SAFETY: all pointers are valid NUL-terminated buffers; the size
             // is in bytes and includes the terminating NUL.
@@ -446,4 +572,26 @@ mod fallback {
     }
 
     pub fn apply_layer(_raw: isize, _desktop: bool) {}
+}
+
+#[cfg(all(test, windows))]
+mod tests {
+    use super::windows_impl::logon_task_xml;
+
+    #[test]
+    fn logon_task_starts_the_exe_at_sign_in() {
+        let xml = logon_task_xml(
+            r"C:\Users\A&B\AppData\Local\AgentStudio\agent-studio.exe",
+            r"C:\Users\A&B\AppData\Local\AgentStudio",
+            r"PC\A&B",
+        );
+        assert!(xml.contains("<LogonTrigger>"));
+        assert!(xml.contains("<UserId>PC\\A&amp;B</UserId>"));
+        assert!(xml.contains(
+            "<Command>\"C:\\Users\\A&amp;B\\AppData\\Local\\AgentStudio\\agent-studio.exe\"</Command>"
+        ));
+        assert!(xml.contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>"));
+        assert!(xml.contains("<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>"));
+        assert!(!xml.contains("A&B"));
+    }
 }
