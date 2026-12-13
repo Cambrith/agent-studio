@@ -8,7 +8,8 @@
 
 [![CI](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20BSD-slate.svg)](#guia-de-instalação)
+[![Testado no CI](https://img.shields.io/badge/Testado%20no%20CI-Windows%20%7C%20macOS%20%7C%20Linux-slate.svg)](.github/workflows/ci.yml)
+[![Receitas da comunidade](https://img.shields.io/badge/Receitas%20da%20comunidade%20%28n%C3%A3o%20testadas%29-BSD%20%7C%20Gentoo-lightgrey.svg)](#gentoo-freebsd-e-outros-sistemas-receitas-da-comunidade-não-testadas)
 [![Rust](https://img.shields.io/badge/Rust-1.88%2B-orange.svg)](https://www.rust-lang.org/)
 
 [Como Instalar](#guia-de-instalação) · [Os 5 Agentes](#conheça-os-5-agentes) · [Tour Visual](#tour-visual) · [Arquitetura](#arquitetura-e-destaques-de-engenharia) · [Modo CLI](#modo-cli-agent-core-cli)
@@ -78,9 +79,47 @@ A janela do estúdio acompanha automaticamente o relógio local do computador (`
 
 ## Guia de Instalação
 
+**Plataformas suportadas:** Windows, macOS e Linux são compilados e testados no CI a cada push ([`ci.yml`](.github/workflows/ci.yml): `windows-latest`, `macos-latest`, `ubuntu-latest`). BSD e Gentoo são receitas da comunidade, sem testes.
+
+### Download (instaladores prontos)
+
+> **Em breve.** Ainda não há release publicada, então hoje não há nada para baixar. Até lá, use [Compilar do código-fonte](#compilar-do-código-fonte) abaixo.
+
+Quando a primeira release for publicada, o workflow de release ([`release.yml`](.github/workflows/release.yml)) vai anexar estes arquivos na aba **Releases** do GitHub:
+
+| Sistema | Arquivos | Como instalar |
+|---|---|---|
+| **Windows 10 / 11** (x64) | Instalador `.exe` (NSIS), `.msi` (WiX), `.zip` portátil | Execute o `.exe` ou o `.msi` |
+| **macOS 12+** (Apple Silicon e Intel, universal) | `.dmg`, `.tar.gz` portátil | Abra o `.dmg` e arraste o **AgentStudio** para **Aplicativos** |
+| **Linux** (x86_64) | `.deb`, `.AppImage`, `.tar.gz` portátil | `sudo apt install ./<arquivo>.deb`, ou `chmod +x <arquivo>.AppImage` e execute |
+
+Cada plataforma também recebe um arquivo `SHA256SUMS-<plataforma>.txt`. Não há pacote `.rpm`: no Fedora, RHEL e similares use o `.AppImage` ou compile do código-fonte.
+
+#### Os instaladores não são assinados
+
+O AgentStudio ainda não tem certificado pago de assinatura de código, então Windows e macOS vão mostrar um aviso na primeira abertura. Isso é esperado em apps open source sem assinatura. Antes de liberar, confira se o arquivo veio da aba Releases deste repositório e se o checksum bate com o arquivo `SHA256SUMS`:
+
+```bash
+# Linux
+sha256sum -c SHA256SUMS-linux-x86_64.txt --ignore-missing
+# macOS
+shasum -a 256 -c SHA256SUMS-macos-universal.txt --ignore-missing
+```
+
+```powershell
+# Windows (compare o resultado com a linha em SHA256SUMS-windows-x86_64.txt)
+Get-FileHash .\<arquivo>.exe -Algorithm SHA256
+```
+
+- **Windows (SmartScreen):** Aparece a janela azul "O Windows protegeu o computador". Clique em **Mais informações**, confira se o editor aparece como "Editor desconhecido" e se o nome do arquivo é o que você baixou, e clique em **Executar assim mesmo**.
+- **macOS (Gatekeeper):** O macOS avisa que não pode verificar se o app contém software malicioso. Abra **Ajustes do Sistema > Privacidade e Segurança**, role até a mensagem sobre o AgentStudio, clique em **Abrir Mesmo Assim** e confirme. Se o macOS disser que o app "está danificado", é a marca de quarentena bloqueando um app sem assinatura; depois de conferir o checksum, rode uma vez `xattr -dr com.apple.quarantine /Applications/AgentStudio.app`.
+- **Linux:** Não há aviso do sistema. A conferência do checksum acima é a verificação de integridade.
+
+### Compilar do código-fonte
+
 Escolha seu sistema operacional abaixo e execute os comandos na ordem indicada.
 
-### 1. Windows 10 / 11
+#### 1. Windows 10 / 11
 
 1. **Instale o Git:** Baixe e instale pelo site oficial [git-scm.com/download/win](https://git-scm.com/download/win) mantendo as opções padrão.
 2. **Instale as ferramentas C++ da Microsoft:** Abra o menu Iniciar, pesquise por **PowerShell**, clique para abrir e execute:
@@ -102,11 +141,11 @@ Escolha seu sistema operacional abaixo e execute os comandos na ordem indicada.
    cargo install --path crates\agent-core
    ```
 
-> **Instaladores Prontos:** Releases com tag (`v*`) também geram instaladores `.msi` e `.exe` prontos na aba **Releases** do GitHub através de [`.github/workflows/release.yml`](.github/workflows/release.yml).
+> **Instaladores prontos:** veja [Download (instaladores prontos)](#download-instaladores-prontos). Nenhum foi publicado ainda.
 
 ---
 
-### 2. macOS (Apple Silicon e Intel)
+#### 2. macOS (Apple Silicon e Intel)
 
 1. **Instale as ferramentas de linha de comando da Apple e o Rust:**
    ```bash
@@ -121,11 +160,11 @@ Escolha seu sistema operacional abaixo e execute os comandos na ordem indicada.
    cargo build --release --workspace
    ./target/release/agent-studio
    ```
-3. *(Opcional)* Há uma receita Homebrew Cask em [`packaging/homebrew/agent-studio.rb`](packaging/homebrew/agent-studio.rb). Releases tagueadas também geram instalador `.dmg` universal.
+3. *(Opcional)* Há um modelo de Homebrew Cask em [`packaging/homebrew/agent-studio.rb`](packaging/homebrew/agent-studio.rb). Ele só funciona depois que a primeira release for publicada e o `sha256` for preenchido.
 
 ---
 
-### 3. Linux (Distribuições `.deb`: Ubuntu, Debian, Linux Mint, Pop!_OS)
+#### 3. Linux (Distribuições `.deb`: Ubuntu, Debian, Linux Mint, Pop!_OS)
 
 1. **Instale os pré-requisitos e o Rust:**
    ```bash
@@ -141,11 +180,11 @@ Escolha seu sistema operacional abaixo e execute os comandos na ordem indicada.
    cargo build --release --workspace
    ./target/release/agent-studio
    ```
-3. *(Opcional)* Atalho `.desktop` incluído em [`packaging/linux/agent-studio.desktop`](packaging/linux/agent-studio.desktop); pacotes `.deb` e `.AppImage` são gerados em tags de release.
+3. *(Opcional)* Atalho `.desktop` incluído em [`packaging/linux/agent-studio.desktop`](packaging/linux/agent-studio.desktop).
 
 ---
 
-### 4. Linux (Distribuições `.rpm`: Fedora, RHEL, Rocky Linux, AlmaLinux)
+#### 4. Linux (Distribuições `.rpm`: Fedora, RHEL, Rocky Linux, AlmaLinux)
 
 1. **Instale os pré-requisitos e o Rust:**
    ```bash
@@ -163,7 +202,7 @@ Escolha seu sistema operacional abaixo e execute os comandos na ordem indicada.
 
 ---
 
-### 5. Arch Linux / Manjaro / EndeavourOS
+#### 5. Arch Linux / Manjaro / EndeavourOS
 
 ```bash
 sudo pacman -S --needed git base-devel pkgconf libxkbcommon wayland rustup
@@ -174,11 +213,13 @@ cargo build --release --workspace
 ./target/release/agent-studio
 ```
 
-Você também pode gerar pacote nativo `.pkg.tar.zst` com `makepkg` usando [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD).
+Há um modelo de `PKGBUILD` em [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD). Ele não é testado no CI e baixa a tag de código-fonte `v0.1.0`, então só funciona depois que essa tag existir.
 
 ---
 
-### 6. Gentoo Linux, FreeBSD e Outros Sistemas
+#### Gentoo, FreeBSD e outros sistemas (receitas da comunidade, não testadas)
+
+Estas receitas são modelos para mantenedores da comunidade. Elas não são compiladas nem testadas no CI, e as duas baixam a tag de código-fonte `v0.1.0`, que ainda não existe.
 
 <details>
 <summary><strong>Abrir comandos para Gentoo Linux e FreeBSD</strong></summary>
@@ -187,13 +228,13 @@ Você também pode gerar pacote nativo `.pkg.tar.zst` com `makepkg` usando [`pac
   ```bash
   sudo emerge --ask dev-vcs/git dev-util/pkgconf x11-libs/libxkbcommon dev-libs/wayland
   ```
-  Modelo de ebuild disponível em [`packaging/gentoo/agent-studio-0.1.0.ebuild`](packaging/gentoo/agent-studio-0.1.0.ebuild).
+  Modelo de ebuild não testado disponível em [`packaging/gentoo/agent-studio-0.1.0.ebuild`](packaging/gentoo/agent-studio-0.1.0.ebuild).
 
 - **FreeBSD:**
   ```bash
   sudo pkg install git rust pkgconf libxkbcommon wayland
   ```
-  Modelo de Makefile de ports disponível em [`packaging/freebsd/Makefile`](packaging/freebsd/Makefile).
+  Modelo de Makefile de ports não testado disponível em [`packaging/freebsd/Makefile`](packaging/freebsd/Makefile).
 
 </details>
 
@@ -228,7 +269,7 @@ flowchart LR
 | [`crates/agent-core`](crates/agent-core) | Detectores e CLI | Árvore de processos `sysinfo`, SQLite WAL embutido (`rusqlite`), tail incremental JSONL, i18n EN/PT-BR e testes de integração |
 | [`crates/agent-studio`](crates/agent-studio) | Motor 16-bit | Canvas RGBA puro (`176x68` nativos), escala inteira exata, ordenação Y em 4 camadas, `StudioSim` |
 | [`crates/agent-app`](crates/agent-app) | GUI nativa + exportação | `iced 0.14` (`wgpu` / `tiny-skia`), abas `Ao Vivo`, `Histórico` e `Ajustes`, troca ao vivo EN/PT-BR e exportadores `--snapshot-demo` |
-| [`packaging/`](packaging) e [`.github/`](.github) | CI/CD universal | Matriz no GitHub Actions (`ubuntu-latest`, `macos-latest`, `windows-latest` com smoke tests dos binários) e `cargo-packager` |
+| [`packaging/`](packaging) e [`.github/`](.github) | CI e empacotamento | Matriz no GitHub Actions (`ubuntu-latest`, `macos-latest`, `windows-latest` com smoke tests dos binários) e workflow de release com `cargo-packager` para tags `v*` (ainda não executado) |
 | [`scripts/generate_media.py`](scripts/generate_media.py) | Mídia reprodutível | Gera todas as imagens brutas, miniaturas dos mascotes, GIFs, card social e vídeo HD MP4 direto do binário release |
 
 ---
@@ -275,7 +316,8 @@ Este projeto nasceu como uma ferramenta pessoal para eliminar falsos positivos a
 
 ## Roadmap
 
-- [ ] Publicar a primeira release tagueada `v0.1.0` com instaladores prontos (`.msi`, `.exe`, `.dmg`, `.deb`, `.rpm`, `.AppImage`)
+- [ ] Publicar a primeira release tagueada `v0.1.0` com instaladores prontos (`.exe`, `.msi`, `.dmg`, `.deb`, `.AppImage`)
+- [ ] Preencher o checksum do Homebrew Cask depois da primeira release
 - [ ] Ícone opcional na bandeja do sistema e modo compacto sempre no topo
 - [ ] Novos adaptadores de agentes de IDE/CLI pedidos pela comunidade
 - [ ] Temas selecionáveis e novos adereços no estúdio

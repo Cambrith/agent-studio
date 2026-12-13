@@ -8,7 +8,8 @@
 
 [![CI](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20BSD-slate.svg)](#installation-guide)
+[![Tested in CI](https://img.shields.io/badge/Tested%20in%20CI-Windows%20%7C%20macOS%20%7C%20Linux-slate.svg)](.github/workflows/ci.yml)
+[![Community recipes](https://img.shields.io/badge/Community%20recipes%20%28untested%29-BSD%20%7C%20Gentoo-lightgrey.svg)](#gentoo-freebsd-and-other-systems-community-recipes-not-tested)
 [![Rust](https://img.shields.io/badge/Rust-1.88%2B-orange.svg)](https://www.rust-lang.org/)
 
 [Install Guide](#installation-guide) · [The 5 Agents](#meet-the-5-agents) · [Visual Tour](#visual-tour) · [Architecture](#architecture--engineering-highlights) · [CLI Mode](#cli-telemetry-mode-agent-core-cli)
@@ -78,9 +79,47 @@ The studio window updates automatically according to your system clock (`06:00-1
 
 ## Installation Guide
 
+**Platform support:** Windows, macOS, and Linux are built and tested in CI on every push ([`ci.yml`](.github/workflows/ci.yml): `windows-latest`, `macos-latest`, `ubuntu-latest`). BSD and Gentoo are community recipes that are not tested.
+
+### Download (prebuilt installers)
+
+> **Coming soon.** No release has been published yet, so there is nothing to download today. Until then, use [Build from source](#build-from-source) below.
+
+When the first release is published, the release workflow ([`release.yml`](.github/workflows/release.yml)) will attach these files to the GitHub **Releases** page:
+
+| System | Files | How to install |
+|---|---|---|
+| **Windows 10 / 11** (x64) | `.exe` setup (NSIS), `.msi` (WiX), portable `.zip` | Run the `.exe` or `.msi` |
+| **macOS 12+** (Apple Silicon and Intel, universal) | `.dmg`, portable `.tar.gz` | Open the `.dmg` and drag **AgentStudio** to **Applications** |
+| **Linux** (x86_64) | `.deb`, `.AppImage`, portable `.tar.gz` | `sudo apt install ./<file>.deb`, or `chmod +x <file>.AppImage` and run it |
+
+Each platform also gets a `SHA256SUMS-<platform>.txt` file. There is no `.rpm` package: on Fedora, RHEL, and similar systems use the `.AppImage` or build from source.
+
+#### The installers are not signed
+
+AgentStudio has no paid code signing certificate yet, so Windows and macOS will warn you on first launch. This is expected for unsigned open source apps. Before you allow it, check that the file came from this repository's Releases page and that its checksum matches the `SHA256SUMS` file:
+
+```bash
+# Linux
+sha256sum -c SHA256SUMS-linux-x86_64.txt --ignore-missing
+# macOS
+shasum -a 256 -c SHA256SUMS-macos-universal.txt --ignore-missing
+```
+
+```powershell
+# Windows (compare the result with the line in SHA256SUMS-windows-x86_64.txt)
+Get-FileHash .\<file>.exe -Algorithm SHA256
+```
+
+- **Windows (SmartScreen):** A blue "Windows protected your PC" window appears. Click **More info**, confirm the publisher line says "Unknown publisher" and the file name is the one you downloaded, then click **Run anyway**.
+- **macOS (Gatekeeper):** macOS says the app "cannot be opened because Apple cannot check it for malicious software". Open **System Settings > Privacy & Security**, scroll to the message about AgentStudio, click **Open Anyway**, and confirm. If macOS instead says the app "is damaged", the quarantine flag is blocking an unsigned app; after checking the checksum, run `xattr -dr com.apple.quarantine /Applications/AgentStudio.app` once.
+- **Linux:** No system prompt. The checksum check above is the integrity check.
+
+### Build from source
+
 Select your operating system below and follow the steps in order.
 
-### 1. Windows 10 / 11
+#### 1. Windows 10 / 11
 
 1. **Install Git for Windows:** Download and run the installer from [git-scm.com/download/win](https://git-scm.com/download/win) (keep default options).
 2. **Install Microsoft C++ Build Tools:** Open **PowerShell** and run:
@@ -102,11 +141,11 @@ Select your operating system below and follow the steps in order.
    cargo install --path crates\agent-core
    ```
 
-> **Prebuilt Installers:** Tagged releases (`v*`) also generate `.msi` and `.exe` Windows installers automatically on the GitHub **Releases** page via [`.github/workflows/release.yml`](.github/workflows/release.yml).
+> **Prebuilt installers:** see [Download (prebuilt installers)](#download-prebuilt-installers). None are published yet.
 
 ---
 
-### 2. macOS (Apple Silicon & Intel)
+#### 2. macOS (Apple Silicon & Intel)
 
 1. **Install Apple Command Line Tools and Rust:**
    ```bash
@@ -121,11 +160,11 @@ Select your operating system below and follow the steps in order.
    cargo build --release --workspace
    ./target/release/agent-studio
    ```
-3. *(Optional)* Homebrew Cask recipe included at [`packaging/homebrew/agent-studio.rb`](packaging/homebrew/agent-studio.rb). Tagged releases also build universal `.dmg` installers.
+3. *(Optional)* A Homebrew Cask template is included at [`packaging/homebrew/agent-studio.rb`](packaging/homebrew/agent-studio.rb). It cannot be used until the first release is published and its `sha256` is filled in.
 
 ---
 
-### 3. Linux (`.deb` Distributions: Ubuntu, Debian, Linux Mint, Pop!_OS)
+#### 3. Linux (`.deb` Distributions: Ubuntu, Debian, Linux Mint, Pop!_OS)
 
 1. **Install build dependencies and Rust:**
    ```bash
@@ -141,11 +180,11 @@ Select your operating system below and follow the steps in order.
    cargo build --release --workspace
    ./target/release/agent-studio
    ```
-3. *(Optional)* Desktop launcher entry is available at [`packaging/linux/agent-studio.desktop`](packaging/linux/agent-studio.desktop), and `.deb` / `.AppImage` bundles are built automatically on tagged releases.
+3. *(Optional)* Desktop launcher entry is available at [`packaging/linux/agent-studio.desktop`](packaging/linux/agent-studio.desktop).
 
 ---
 
-### 4. Linux (`.rpm` Distributions: Fedora, RHEL, Rocky Linux, AlmaLinux)
+#### 4. Linux (`.rpm` Distributions: Fedora, RHEL, Rocky Linux, AlmaLinux)
 
 1. **Install build dependencies and Rust:**
    ```bash
@@ -163,7 +202,7 @@ Select your operating system below and follow the steps in order.
 
 ---
 
-### 5. Arch Linux / Manjaro / EndeavourOS
+#### 5. Arch Linux / Manjaro / EndeavourOS
 
 ```bash
 sudo pacman -S --needed git base-devel pkgconf libxkbcommon wayland rustup
@@ -174,11 +213,13 @@ cargo build --release --workspace
 ./target/release/agent-studio
 ```
 
-You can also build a native `.pkg.tar.zst` package with `makepkg` using [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD).
+A `PKGBUILD` template is included at [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD). It is not tested in CI and downloads the `v0.1.0` source tag, so it works only after that tag exists.
 
 ---
 
-### 6. Gentoo Linux, FreeBSD & Other Systems
+#### Gentoo, FreeBSD and other systems (community recipes, not tested)
+
+These recipes are templates for community maintainers. They are not built or tested in CI, and both download the `v0.1.0` source tag, which does not exist yet.
 
 <details>
 <summary><strong>Expand commands for Gentoo Linux and FreeBSD</strong></summary>
@@ -187,13 +228,13 @@ You can also build a native `.pkg.tar.zst` package with `makepkg` using [`packag
   ```bash
   sudo emerge --ask dev-vcs/git dev-util/pkgconf x11-libs/libxkbcommon dev-libs/wayland
   ```
-  An ebuild template is provided at [`packaging/gentoo/agent-studio-0.1.0.ebuild`](packaging/gentoo/agent-studio-0.1.0.ebuild).
+  An untested ebuild template is provided at [`packaging/gentoo/agent-studio-0.1.0.ebuild`](packaging/gentoo/agent-studio-0.1.0.ebuild).
 
 - **FreeBSD:**
   ```bash
   sudo pkg install git rust pkgconf libxkbcommon wayland
   ```
-  A ports Makefile template is provided at [`packaging/freebsd/Makefile`](packaging/freebsd/Makefile).
+  An untested ports Makefile template is provided at [`packaging/freebsd/Makefile`](packaging/freebsd/Makefile).
 
 </details>
 
@@ -228,7 +269,7 @@ flowchart LR
 | [`crates/agent-core`](crates/agent-core) | OS detectors & CLI | `sysinfo` process tree scanning, bundled `rusqlite` SQLite WAL readers, incremental JSONL tailing, EN/PT-BR i18n, integration tests |
 | [`crates/agent-studio`](crates/agent-studio) | 16-bit scene engine | Pure RGBA CPU canvas (`176x68` native), nearest-neighbor integer scaling, Y-sorted 4-layer depth, `StudioSim` |
 | [`crates/agent-app`](crates/agent-app) | Native GUI + exporters | `iced 0.14` (`wgpu` / `tiny-skia`), `Live` / `History` / `Settings` views, live EN/PT-BR toggle, `--snapshot-demo` and frame exporters |
-| [`packaging/`](packaging) & [`.github/`](.github) | Universal CI/CD | Cross-platform CI (`ubuntu-latest`, `macos-latest`, `windows-latest` with release smoke tests), tagged `cargo-packager` releases |
+| [`packaging/`](packaging) & [`.github/`](.github) | CI and packaging | Cross-platform CI (`ubuntu-latest`, `macos-latest`, `windows-latest` with release smoke tests) and a `cargo-packager` release workflow for `v*` tags (not run yet) |
 | [`scripts/generate_media.py`](scripts/generate_media.py) | Reproducible visuals | Generates all mascot thumbnails, raw PNGs, animated GIFs, social preview, and HD MP4 video directly from the release binary |
 
 ---
@@ -275,7 +316,8 @@ This project started as a personal desktop tool to eliminate false positives whi
 
 ## Roadmap
 
-- [ ] Publish first tagged `v0.1.0` binary installers (`.msi`, `.exe`, `.dmg`, `.deb`, `.rpm`, `.AppImage`)
+- [ ] Publish first tagged `v0.1.0` binary installers (`.exe`, `.msi`, `.dmg`, `.deb`, `.AppImage`)
+- [ ] Fill in the Homebrew Cask checksum after the first release
 - [ ] Optional system tray integration and compact always-on-top mini mode
 - [ ] Additional IDE/CLI agent adapters requested by the community
 - [ ] Selectable studio themes and desk customization
