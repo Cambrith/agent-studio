@@ -10,13 +10,16 @@ Unlike Electron or Tauri apps, `agent-studio` does **not** bundle Chromium or re
 
 ## Release Pipeline (`.github/workflows/release.yml`)
 
-Pushing a version tag (e.g. `git tag v0.1.0 && git push origin v0.1.0`) builds and attaches:
+Pushing a version tag (e.g. `git tag v0.1.0 && git push origin v0.1.0`) builds and attaches, to a draft release:
 1. **Debian / Ubuntu / Mint / Pop!_OS:** `.deb`
-2. **Fedora / RHEL / openSUSE:** `.rpm`
-3. **Universal Linux:** `.AppImage` + `.tar.gz`
-4. **Windows:** `.msi` (WiX) + `.exe` (NSIS) + `.zip`
-5. **macOS:** Universal `.dmg` (`aarch64` Apple Silicon + `x86_64` Intel) + `.tar.gz`
-6. **Checksums:** `SHA256SUMS-*.txt` for every platform.
+2. **Universal Linux:** `.AppImage` + `.tar.gz`
+3. **Windows:** `.msi` (WiX) + `.exe` (NSIS) + `.zip`
+4. **macOS:** Universal `.dmg` (`aarch64` Apple Silicon + `x86_64` Intel) + `.tar.gz`
+5. **Checksums:** `SHA256SUMS-*.txt` for every platform.
+
+The workflow has not run yet, so none of these files has been published. `cargo-packager` (pinned to 0.11.8 in CI) has no `.rpm` format; Fedora and RHEL users can use the `.AppImage` or build from source.
+
+Local check on Linux: `cargo install cargo-packager --version 0.11.8 --locked`, then `cargo packager --release --formats deb,appimage`. If the AppImage step fails with an `AppRun` permission error, run `chmod 755 ~/.cache/.cargo-packager/AppImage/*` and package again (the release workflow does the same).
 
 ## Package Managers Worth Integrating
 
