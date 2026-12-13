@@ -10,32 +10,32 @@ icons = [
     "assets/icons/icon_32.png",
     "assets/icons/icon_128.png",
     "assets/icons/icon_256.png",
+    "assets/icons/icon.ico",
 ]
 outDir = "dist"
+# cargo-packager 0.11.8 reads binaries from outDir unless binariesDir is set
+# (its --binaries-dir CLI flag is parsed but not applied).
+binariesDir = "target/release"
 
 binaries = [
     { path = "agent-studio", main = true },
     { path = "agent-core-cli", main = false },
 ]
 
+# Formats are chosen per OS with `--formats` in .github/workflows/release.yml.
+# The universal macOS job builds both architectures, merges them with `lipo`,
+# and packages from a generated copy of this file without this hook, so the
+# native rebuild cannot overwrite the universal binaries.
 beforePackagingCommand = "cargo build --release --workspace"
 
-[linux]
-formats = ["deb", "rpm", "appimage"]
-desktopTemplate = "packaging/linux/agent-studio.desktop"
-
-[linux.deb]
+[deb]
 section = "utils"
 priority = "optional"
 depends = ["libxkbcommon0", "libwayland-client0"]
+desktopTemplate = "packaging/linux/agent-studio.desktop"
 
-[linux.rpm]
-release = "1"
-depends = ["libxkbcommon", "wayland-client"]
-
-[mac]
-formats = ["dmg", "app"]
+[macos]
 minimumSystemVersion = "12.0"
 
-[windows]
-formats = ["nsis", "wix"]
+[nsis]
+installerIcon = "assets/icons/icon.ico"

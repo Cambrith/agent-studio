@@ -3,3 +3,5 @@ Cargo.lock
 *.png.tmp
 .DS_Store
 Thumbs.db
+dist/
+Packager.universal.toml
