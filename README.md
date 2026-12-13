@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2011%20%7C%2010-0078D4.svg)](#installation-guide)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2011%20%7C%2010-0078D4.svg)](#platform-support)
 [![Rust](https://img.shields.io/badge/Rust-1.88%2B-orange.svg)](https://www.rust-lang.org/)
 
 [Install Guide](#installation-guide) · [The 5 Agents](#meet-the-5-agents) · [Visual Tour](#visual-tour) · [Architecture](#architecture--engineering-highlights) · [CLI Mode](#cli-telemetry-mode-agent-core-cli)
@@ -78,7 +78,16 @@ The studio window updates automatically according to your system clock (`06:00-1
 
 ## Installation Guide
 
-**Platform support:** **Windows 11** is the official, tested platform. **Windows 10** (x64) uses the same build and is expected to work. Every push is built and tested in CI on `windows-latest` ([`ci.yml`](.github/workflows/ci.yml)). Linux and macOS support is paused for now: they are not built, tested or released.
+### Platform Support
+
+| Platform | Status | Notes |
+|---|---|---|
+| **Windows 11** (x64) | Supported | Primary platform. Every change is built and tested on Windows in CI ([`ci.yml`](.github/workflows/ci.yml)) and tested by hand on Windows 11 |
+| **Windows 10** (x64) | Supported | Uses the same build and installers as Windows 11. Not tested by hand on every release |
+| **Linux** | Planned | Official support is planned for a future release |
+| **macOS** | Under consideration | May be evaluated after Linux support is in place |
+
+The core of AgentStudio is written in portable Rust, so adding new platforms is mostly a matter of packaging, desktop integration and testing. Platform requests and feedback are welcome in [Issues](https://github.com/Cambrith/agent-studio/issues).
 
 ### Download (prebuilt installers)
 
@@ -91,7 +100,7 @@ The studio window updates automatically according to your system clock (`06:00-1
 | `agent-studio-<version>-windows-x86_64.zip` | Portable: unzip and run `agent-studio.exe` |
 | `SHA256SUMS-windows-x86_64.txt` | Checksums to verify the downloads |
 
-The `v0.1.0` release page also lists Linux and macOS files from before support was paused. They are not supported.
+The `v0.1.0` release page also lists Linux and macOS files. They were published before the project focused on Windows and are not supported.
 
 #### The installers are not signed
 
@@ -220,7 +229,8 @@ This project started as a personal desktop tool to eliminate false positives whi
 
 - [x] Publish first tagged `v0.1.0` binary installers
 - [x] Desktop widget mode on Windows (stays on the desktop, draggable, starts with Windows)
-- [ ] Bring back Linux and macOS support
+- [ ] Official Linux support
+- [ ] Evaluate macOS support
 - [ ] Optional system tray integration and compact always-on-top mini mode
 - [ ] Additional IDE/CLI agent adapters requested by the community
 - [ ] Selectable studio themes and desk customization

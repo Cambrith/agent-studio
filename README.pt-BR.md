@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2011%20%7C%2010-0078D4.svg)](#guia-de-instalação)
+[![Plataforma](https://img.shields.io/badge/Plataforma-Windows%2011%20%7C%2010-0078D4.svg)](#plataformas-suportadas)
 [![Rust](https://img.shields.io/badge/Rust-1.88%2B-orange.svg)](https://www.rust-lang.org/)
 
 [Como Instalar](#guia-de-instalação) · [Os 5 Agentes](#conheça-os-5-agentes) · [Tour Visual](#tour-visual) · [Arquitetura](#arquitetura-e-destaques-de-engenharia) · [Modo CLI](#modo-cli-agent-core-cli)
@@ -78,7 +78,16 @@ A janela do estúdio acompanha automaticamente o relógio local do computador (`
 
 ## Guia de Instalação
 
-**Plataformas suportadas:** o **Windows 11** é a plataforma oficial e testada. O **Windows 10** (x64) usa o mesmo build e deve funcionar. Cada push é compilado e testado no CI em `windows-latest` ([`ci.yml`](.github/workflows/ci.yml)). O suporte a Linux e macOS está pausado por enquanto: eles não são compilados, testados nem publicados.
+### Plataformas Suportadas
+
+| Plataforma | Situação | Observações |
+|---|---|---|
+| **Windows 11** (x64) | Suportado | Plataforma principal. Toda mudança é compilada e testada no Windows pelo CI ([`ci.yml`](.github/workflows/ci.yml)) e testada manualmente no Windows 11 |
+| **Windows 10** (x64) | Suportado | Usa o mesmo build e os mesmos instaladores do Windows 11. Não é testado manualmente a cada versão |
+| **Linux** | Planejado | O suporte oficial está previsto para uma versão futura |
+| **macOS** | Em avaliação | Pode ser avaliado depois que o suporte a Linux estiver pronto |
+
+O núcleo do AgentStudio é escrito em Rust portátil, então adicionar novas plataformas depende principalmente de empacotamento, integração com o desktop e testes. Pedidos e sugestões sobre plataformas são bem-vindos nas [Issues](https://github.com/Cambrith/agent-studio/issues).
 
 ### Download (instaladores prontos)
 
@@ -91,7 +100,7 @@ A janela do estúdio acompanha automaticamente o relógio local do computador (`
 | `agent-studio-<versão>-windows-x86_64.zip` | Portátil: descompacte e execute o `agent-studio.exe` |
 | `SHA256SUMS-windows-x86_64.txt` | Checksums para conferir os downloads |
 
-A página da release `v0.1.0` ainda mostra arquivos de Linux e macOS de antes da pausa no suporte. Eles não são suportados.
+A página da release `v0.1.0` também mostra arquivos de Linux e macOS. Eles foram publicados antes de o projeto focar no Windows e não são suportados.
 
 #### Os instaladores não são assinados
 
@@ -220,7 +229,8 @@ Este projeto nasceu como uma ferramenta pessoal para eliminar falsos positivos a
 
 - [x] Publicar a primeira release tagueada `v0.1.0` com instaladores prontos
 - [x] Modo widget de área de trabalho no Windows (fica na área de trabalho, pode ser arrastado, inicia com o Windows)
-- [ ] Trazer de volta o suporte a Linux e macOS
+- [ ] Suporte oficial a Linux
+- [ ] Avaliar suporte a macOS
 - [ ] Ícone opcional na bandeja do sistema e modo compacto sempre no topo
 - [ ] Novos adaptadores de agentes de IDE/CLI pedidos pela comunidade
 - [ ] Temas selecionáveis e novos adereços no estúdio
