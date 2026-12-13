@@ -5,7 +5,7 @@ use agent_core::model::AgentState;
 use image::{ImageBuffer, Rgba as ImgRgba};
 
 use crate::scene::{Canvas, DESK_CENTERS, DayPeriod, NATIVE_H, NATIVE_W, draw_background};
-use crate::sim::{Actor, IdleAct, StudioSim};
+use crate::sim::{Actor, IdleAct, MoveStyle, StudioSim};
 use crate::sprites::{AnimPose, CELL_H, CELL_W, FaceDir, MascotSprites, Rgba, build_library, hex};
 
 pub struct StudioRenderer {
@@ -72,11 +72,17 @@ impl StudioRenderer {
                 // Subtle screen light bounce onto desk top
                 c.fill_rect(cx - 5, 34, 10, 1, [col[0], col[1], col[2], 55]);
             } else if a.seated() && a.act != IdleAct::Nap {
-                c.fill_rect(cx - 4, 24, 8, 6, [30, 58, 95, 160]);
+                let col = match a.act {
+                    IdleAct::Compile => [20, 83, 45, 190],
+                    IdleAct::Orbit => [30, 64, 175, 185],
+                    IdleAct::Cheer => [50, 56, 63, 185],
+                    _ => [30, 58, 95, 160],
+                };
+                c.fill_rect(cx - 4, 24, 8, 6, col);
             }
         }
 
-        // Layer 2: Collect active actors and sort dynamically by foot_y (Painter's Algorithm)
+        // Layer 2: Collect active actors and sort dynamically by foot_y (Painter's Algorithm!)
         let mut draw_order: Vec<&Actor> = sim.actors.iter().flatten().collect();
         draw_order.sort_by(|a, b| {
             a.foot_y
@@ -89,13 +95,14 @@ impl StudioRenderer {
             self.draw_actor(&mut c, actor, sim.tick);
         }
 
-        // Layer 3: Crisp pixel-aligned micro-indicators above desk/monitor
+        // Layer 3: Crisp pixel-aligned micro-indicators above desk/monitor (no jarring UI boxes)
         for (d, cx_f) in DESK_CENTERS.iter().enumerate() {
             let Some(ref a) = sim.actors[d] else {
                 continue;
             };
             let cx = *cx_f as isize;
             if a.state == AgentState::Wait && a.at_desk() {
+                // Soft harmonious amber 5x7 notification pip gently bobbing above the monitor
                 let bob = if (sim.tick / 3).is_multiple_of(2) {
                     0
                 } else {
@@ -107,6 +114,7 @@ impl StudioRenderer {
                 c.fill_rect(cx, py + 1, 1, 2, hex("#78350f"));
                 c.set_px(cx, py + 4, hex("#78350f"));
             } else if a.state == AgentState::Think && a.at_desk() {
+                // 3 pixel-aligned animated thinking dots above the monitor
                 let phase = (sim.tick / 2) % 4;
                 for i in 0..3isize {
                     let dy = if phase as isize == i { -1 } else { 0 };
@@ -118,14 +126,40 @@ impl StudioRenderer {
                     c.set_px(cx - 2 + i * 2, 20 + dy, col);
                 }
             } else if a.state.is_active() && a.at_desk() {
+                // Per-agent signature work spark rising beside monitor
                 let ph = (sim.tick / 2 + d * 2) % 8;
-                if ph < 4 {
-                    let col = state_rgba(a.state);
-                    c.set_px(
-                        cx + 6,
-                        28 - ph as isize,
-                        [col[0], col[1], col[2], (225 - ph * 45) as u8],
-                    );
+                if ph < 4 && a.agent_id != "antigravity" && a.agent_id != "cursor" {
+                    let spark_col = match a.agent_id.as_str() {
+                        "claude" => hex("#f3a688"),
+                        "antigravity" => hex("#38bdf8"),
+                        "codex" => hex("#4ade80"),
+                        "cursor" => hex("#e2e8f0"),
+                        "copilot" => {
+                            if (sim.tick / 3).is_multiple_of(2) {
+                                hex("#f6f8fa")
+                            } else {
+                                hex("#8b949e")
+                            }
+                        }
+                        _ => state_rgba(a.state),
+                    };
+                    let alpha = (235 - ph * 45) as u8;
+                    let sx = cx + 6;
+                    let sy = 28 - ph as isize;
+                    c.set_px(sx, sy, [spark_col[0], spark_col[1], spark_col[2], alpha]);
+                    if a.agent_id == "antigravity" {
+                        c.set_px(
+                            sx + 1,
+                            sy + 1,
+                            [spark_col[0], spark_col[1], spark_col[2], alpha / 2],
+                        );
+                    } else if a.agent_id == "codex" && ph < 2 {
+                        c.set_px(
+                            sx + 1,
+                            sy,
+                            [spark_col[0], spark_col[1], spark_col[2], alpha],
+                        );
+                    }
                 }
             }
         }
@@ -144,20 +178,40 @@ impl StudioRenderer {
         let px = actor.pos_x.round() as isize;
         let fy = actor.foot_y.round() as isize;
 
-        // Subtle contact shadow under feet
-        for sx in (px - 4)..=(px + 4) {
-            c.set_px(sx, fy, [4, 7, 15, 140]);
+        // Contact shadow under feet (shrinks gracefully when hovering/jumping high!)
+        let is_hover = !actor.moving && actor.act == IdleAct::Hover;
+        let shadow_half = if is_hover { 2 } else { 4 };
+        for sx in (px - shadow_half)..=(px + shadow_half) {
+            c.set_px(sx, fy, [4, 7, 15, if is_hover { 95 } else { 140 }]);
         }
-        for sx in (px - 3)..=(px + 3) {
-            c.set_px(sx, fy + 1, [4, 7, 15, 85]);
+        if !is_hover {
+            for sx in (px - 3)..=(px + 3) {
+                c.set_px(sx, fy + 1, [4, 7, 15, 85]);
+            }
         }
 
-        let bob: isize = if actor.float_bob() && !actor.seated() {
+        let hover_lift: isize = if !actor.moving && actor.act == IdleAct::Hover {
+            match (tick / 3) % 4 {
+                0 => -3,
+                1 | 2 => -4,
+                _ => -3,
+            }
+        } else if !actor.moving && actor.act == IdleAct::Stargaze {
+            -2
+        } else {
+            0
+        };
+
+        let bob: isize = if hover_lift != 0 {
+            hover_lift
+        } else if actor.float_bob() && !actor.seated() {
             if ((tick / 3) + actor.desk_idx) % 4 < 2 {
                 -1
             } else {
                 0
             }
+        } else if actor.move_style == MoveStyle::Bounce && actor.moving {
+            if (tick / 2).is_multiple_of(2) { -1 } else { 0 }
         } else if actor.state == AgentState::Wait && (tick / 4) % 2 == 1 {
             -1
         } else {
@@ -165,14 +219,24 @@ impl StudioRenderer {
         };
 
         let pose = if actor.moving {
-            AnimPose::Walk
+            if actor.hop() && actor.move_style != MoveStyle::ZeroG {
+                AnimPose::Jump
+            } else {
+                AnimPose::Walk
+            }
         } else if actor.state.is_active() && actor.state != AgentState::Wait {
             AnimPose::Work
         } else if actor.act == IdleAct::Nap {
             AnimPose::Sleep
-        } else if actor.act == IdleAct::Stretch {
+        } else if matches!(
+            actor.act,
+            IdleAct::Stretch | IdleAct::Dance | IdleAct::Cheer | IdleAct::Hover
+        ) {
             AnimPose::Jump
-        } else if actor.act == IdleAct::Sketch {
+        } else if matches!(
+            actor.act,
+            IdleAct::Sketch | IdleAct::Compile | IdleAct::RadarPing
+        ) {
             AnimPose::Work
         } else if actor.facing == FaceDir::Back {
             AnimPose::Back
@@ -184,10 +248,11 @@ impl StudioRenderer {
             AnimPose::Walk => (tick + actor.desk_idx * 2) / 2,
             AnimPose::Work => (tick + actor.desk_idx) / actor.tempo.max(1),
             AnimPose::Sleep => (tick + actor.desk_idx) / 5,
-            AnimPose::Jump => (tick + actor.desk_idx) / 4,
+            AnimPose::Jump => (tick + actor.desk_idx) / 2,
             AnimPose::Idle | AnimPose::Back => (tick + actor.desk_idx * 3) / 3,
         };
 
+        // Determine horizontal mirror based on sprite's native facing!
         let flip_x = match (sprites.native_facing, actor.facing) {
             (FaceDir::Left, FaceDir::Right) => true,
             (FaceDir::Left, _) => false,
@@ -195,8 +260,9 @@ impl StudioRenderer {
             _ => false,
         };
 
+        // Pick frame (handling directional eye gaze relative to mirroring)
         let frame_dir = if flip_x && actor.facing == FaceDir::Left {
-            FaceDir::Right
+            FaceDir::Right // mirrored gaze_right -> eyes shift left
         } else {
             actor.facing
         };
@@ -215,7 +281,7 @@ impl StudioRenderer {
             }
         }
 
-        // Clean minimalist studio props strictly anchored to their real station coordinates
+        // Props & signature micro-effects anchored at real actor coordinates
         if !actor.moving {
             match actor.act {
                 IdleAct::Sip => {
@@ -229,7 +295,7 @@ impl StudioRenderer {
                     c.set_px(
                         mx + 1,
                         my - 1,
-                        [148, 163, 184, if tick.is_multiple_of(2) { 190 } else { 75 }],
+                        [148, 163, 184, if tick.is_multiple_of(2) { 200 } else { 80 }],
                     );
                 }
                 IdleAct::Read => {
@@ -248,6 +314,9 @@ impl StudioRenderer {
                     ][actor.desk_idx % 5];
                     c.fill_rect(bx, by, 5, 4, cover);
                     c.fill_rect(bx + 2, by, 1, 4, [248, 250, 252, 215]);
+                    if (tick / 5).is_multiple_of(2) {
+                        c.set_px(bx + 3, by, [248, 250, 252, 220]);
+                    }
                 }
                 IdleAct::Water => {
                     let can_x = px + 6;
@@ -260,22 +329,108 @@ impl StudioRenderer {
                         c.set_px(dx, dy, hex("#67e8f9"));
                     }
                 }
-                IdleAct::Sketch => {
-                    let pad_x = px - 2;
-                    let pad_y = top_y + 9;
-                    c.fill_rect(pad_x, pad_y, 5, 3, hex("#f8fafc"));
-                    c.fill_rect(pad_x, pad_y, 5, 1, hex("#d97757"));
-                }
                 IdleAct::Nap => {
                     let z_x = px + 4;
-                    let z_y = top_y - 2 - ((tick / 4) % 2) as isize;
+                    let z_y = top_y - 2 - ((tick / 3) % 2) as isize;
                     c.set_px(z_x, z_y, hex("#94a3b8"));
                     c.set_px(z_x + 1, z_y, hex("#94a3b8"));
                     c.set_px(z_x + 1, z_y + 1, hex("#94a3b8"));
                     c.set_px(z_x, z_y + 2, hex("#94a3b8"));
                     c.set_px(z_x + 1, z_y + 2, hex("#94a3b8"));
                 }
-                _ => {}
+                IdleAct::Sketch => {
+                    // No prop: a notepad drawn here covered Claude's body with a
+                    // white patch while he sat at the desk. The seated pose and
+                    // the lit monitor already show what he is doing.
+                }
+                IdleAct::Ponder => {
+                    // Rotating terracotta 3x3 asterisk above Claude while pacing
+                    let cx_p = px + 5;
+                    let cy_p = top_y - 3 - ((tick / 4) % 2) as isize;
+                    let warm = hex("#f3a688");
+                    c.set_px(cx_p, cy_p, warm);
+                    if (tick / 3).is_multiple_of(2) {
+                        c.set_px(cx_p - 1, cy_p, warm);
+                        c.set_px(cx_p + 1, cy_p, warm);
+                        c.set_px(cx_p, cy_p - 1, warm);
+                        c.set_px(cx_p, cy_p + 1, warm);
+                    } else {
+                        c.set_px(cx_p - 1, cy_p - 1, warm);
+                        c.set_px(cx_p + 1, cy_p - 1, warm);
+                        c.set_px(cx_p - 1, cy_p + 1, warm);
+                        c.set_px(cx_p + 1, cy_p + 1, warm);
+                    }
+                }
+                // Antigravity's float is shown by its lift alone; no particles.
+                IdleAct::Hover | IdleAct::Stargaze | IdleAct::Orbit => {}
+                IdleAct::Compile => {
+                    // 3-column cascading emerald/cyan code droplets in front of Codex
+                    for col_i in 0..3isize {
+                        let drop_y = top_y + 4 + ((tick as isize / 2 + col_i * 2) % 7);
+                        let dx = px - 3 + col_i * 3;
+                        c.set_px(dx, drop_y, hex("#4ade80"));
+                        c.set_px(dx, drop_y - 1, [34, 197, 94, 130]);
+                    }
+                }
+                IdleAct::ScanShelf => {
+                    // Sweeping emerald laser line scanning books on the shelf
+                    let sy = top_y + 2 + ((tick / 2) % 9) as isize;
+                    c.fill_rect(px + 6, sy, 5, 1, hex("#4ade80"));
+                    c.set_px(px + 5, sy, [74, 222, 128, 120]);
+                }
+                // Cursor's dashes and scans need no extra marks beside it.
+                IdleAct::LaserScan | IdleAct::DashPace => {}
+                IdleAct::RadarPing => {
+                    // Expanding monochrome sonar ring pixels pulsing from Copilot's visor
+                    let wave = (tick / 2) % 4;
+                    let dir: isize = if actor.facing == FaceDir::Left { -1 } else { 1 };
+                    let rx = px + dir * (6 + wave as isize * 2);
+                    let ry = top_y + 4;
+                    let col = if wave < 2 {
+                        hex("#ffffff")
+                    } else {
+                        hex("#8b949e")
+                    };
+                    let alpha = (230 - wave * 50) as u8;
+                    c.set_px(rx, ry - 1, [col[0], col[1], col[2], alpha]);
+                    c.set_px(rx + dir, ry, [col[0], col[1], col[2], alpha]);
+                    c.set_px(rx, ry + 1, [col[0], col[1], col[2], alpha]);
+                }
+                IdleAct::Cheer => {
+                    // Crisp silver & white celebration sparkles
+                    let pop = ((tick / 2) % 3) as isize;
+                    c.set_px(px - 6 - pop, top_y + 1 - pop, hex("#ffffff"));
+                    c.set_px(px + 6 + pop, top_y + 1 - pop, hex("#d0d7de"));
+                    c.set_px(px - 5, top_y - 2 - pop, hex("#f6f8fa"));
+                    c.set_px(px + 5, top_y - 2 - pop, hex("#8b949e"));
+                }
+                IdleAct::Dance => {
+                    // Floating 3x4 pixel musical note above Copilot / dancers
+                    let nx = px + 5;
+                    let ny = top_y - 3 - ((tick / 2) % 3) as isize;
+                    let note = hex("#f6f8fa");
+                    c.set_px(nx + 1, ny, note);
+                    c.set_px(nx + 2, ny, note);
+                    c.set_px(nx + 1, ny + 1, note);
+                    c.set_px(nx, ny + 2, note);
+                    c.set_px(nx + 1, ny + 2, note);
+                }
+                IdleAct::Stretch => {
+                    // Gentle teal breathing aura at both sides
+                    let aura = [
+                        45,
+                        212,
+                        191,
+                        if (tick / 2).is_multiple_of(2) {
+                            170
+                        } else {
+                            80
+                        },
+                    ];
+                    c.set_px(px - 7, top_y + 6, aura);
+                    c.set_px(px + 7, top_y + 6, aura);
+                }
+                IdleAct::Sit | IdleAct::Look | IdleAct::None => {}
             }
         }
     }

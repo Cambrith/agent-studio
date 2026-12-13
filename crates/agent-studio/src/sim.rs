@@ -13,20 +13,34 @@ const DEFAULT_SEED: u64 = 0xA6E4_7570_D101;
 pub enum IdleAct {
     None,
     Sit,
-    Sketch,
     Sip,
     Read,
     Water,
     Look,
-    Nap,
     Stretch,
-    Stroll,
+    Nap,
+    Dance,
+    Sketch,
+    Ponder,
+    Hover,
+    Stargaze,
+    Orbit,
+    Compile,
+    ScanShelf,
+    LaserScan,
+    DashPace,
+    RadarPing,
+    Cheer,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MoveStyle {
-    Walk,
+    Trot,
+    ZeroG,
     Float,
+    Dash,
+    Bounce,
+    Standard,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -65,55 +79,60 @@ const fn act_choice(
     }
 }
 
-// Claude: calm craftsman: sketches at desk, sips espresso, reads shelf, gazes out window
+// Claude: warm craftsman — sketches ideas at desk, sips espresso, reads philosophy, ponders on rug
 const CLAUDE_CHOICES: &[ActionChoice] = &[
     act_choice(None, 0.0, IdleAct::Sketch, 10, 16, 4),
     act_choice(Some(SpotId::Coffee), 0.0, IdleAct::Sip, 8, 12, 4),
     act_choice(Some(SpotId::Shelf), 0.0, IdleAct::Read, 9, 14, 3),
-    act_choice(Some(SpotId::Window), 0.0, IdleAct::Look, 7, 11, 2),
+    act_choice(Some(SpotId::RugLeft), 0.0, IdleAct::Ponder, 8, 12, 3),
     act_choice(None, 0.0, IdleAct::Sit, 8, 13, 2),
-];
-
-// Antigravity: gentle floater: gazes out window, waters plant, strolls left rug, reads shelf
-const ANTIGRAVITY_CHOICES: &[ActionChoice] = &[
-    act_choice(Some(SpotId::Window), 0.0, IdleAct::Look, 8, 12, 4),
-    act_choice(Some(SpotId::Plant), 0.0, IdleAct::Water, 7, 10, 3),
-    act_choice(Some(SpotId::RugLeft), 0.0, IdleAct::Stroll, 7, 11, 3),
-    act_choice(Some(SpotId::Shelf), 0.0, IdleAct::Read, 7, 10, 2),
-    act_choice(None, 0.0, IdleAct::Sit, 8, 12, 2),
-];
-
-// Codex: relaxed floater: naps at desk, sits quietly, stretches center rug, reads manuals
-const CODEX_CHOICES: &[ActionChoice] = &[
-    act_choice(None, 0.0, IdleAct::Nap, 11, 17, 4),
-    act_choice(None, 0.0, IdleAct::Sit, 8, 13, 3),
-    act_choice(Some(SpotId::RugCenter), 0.0, IdleAct::Stretch, 6, 9, 3),
-    act_choice(Some(SpotId::Shelf), 0.0, IdleAct::Read, 8, 12, 2),
     act_choice(Some(SpotId::Window), 0.0, IdleAct::Look, 7, 10, 1),
 ];
 
-// Cursor: brisk walker: strolls right rug, sips coffee, reads shelf, stretches center
-const CURSOR_CHOICES: &[ActionChoice] = &[
-    act_choice(Some(SpotId::RugRight), 0.0, IdleAct::Stroll, 7, 11, 4),
-    act_choice(None, 0.0, IdleAct::Sit, 8, 12, 3),
-    act_choice(Some(SpotId::Coffee), 0.0, IdleAct::Sip, 7, 10, 3),
-    act_choice(Some(SpotId::Shelf), 0.0, IdleAct::Read, 8, 12, 3),
-    act_choice(Some(SpotId::RugCenter), 0.0, IdleAct::Stretch, 6, 9, 2),
+// Antigravity: zero-G explorer — levitates center-floor, orbits own desk, stargazes at window, tends plant
+const ANTIGRAVITY_CHOICES: &[ActionChoice] = &[
+    act_choice(Some(SpotId::CenterAir), 0.0, IdleAct::Hover, 7, 11, 4),
+    act_choice(None, 0.0, IdleAct::Orbit, 8, 12, 4),
+    act_choice(Some(SpotId::Window), 0.0, IdleAct::Stargaze, 7, 11, 3),
+    act_choice(Some(SpotId::Plant), 0.0, IdleAct::Water, 6, 9, 2),
+    act_choice(Some(SpotId::LoungeLeft), 0.0, IdleAct::Hover, 6, 9, 2),
+    act_choice(None, 0.0, IdleAct::Sit, 6, 10, 1),
 ];
 
-// GitHub Copilot: monochrome teammate: waters plant, stretches right rug, sips coffee, looks out window
+// Codex: retro terminal sage — runs cascading terminal compiles, naps with screensaver, stretches center, scans manuals
+const CODEX_CHOICES: &[ActionChoice] = &[
+    act_choice(None, 0.0, IdleAct::Compile, 10, 15, 4),
+    act_choice(None, 0.0, IdleAct::Nap, 12, 18, 3),
+    act_choice(Some(SpotId::LoungeCenter), 0.0, IdleAct::Stretch, 6, 9, 3),
+    act_choice(Some(SpotId::Shelf), 0.0, IdleAct::ScanShelf, 8, 12, 3),
+    act_choice(None, 0.0, IdleAct::Sit, 8, 12, 2),
+    act_choice(Some(SpotId::Window), 0.0, IdleAct::Look, 7, 10, 1),
+];
+
+// Cursor: hyper-fast geometric prism — rapid dash-pacing, wireframe laser scanning, quick book lookups
+const CURSOR_CHOICES: &[ActionChoice] = &[
+    act_choice(Some(SpotId::RugRight), 0.0, IdleAct::DashPace, 7, 11, 4),
+    act_choice(Some(SpotId::LoungeRight), 0.0, IdleAct::LaserScan, 7, 11, 4),
+    act_choice(Some(SpotId::Plant), 0.0, IdleAct::LaserScan, 6, 9, 2),
+    act_choice(Some(SpotId::Shelf), 0.0, IdleAct::Read, 6, 10, 3),
+    act_choice(None, 0.0, IdleAct::Sit, 7, 11, 3),
+    act_choice(Some(SpotId::Coffee), 0.0, IdleAct::Sip, 5, 8, 1),
+];
+
+// GitHub Copilot: energetic aviator — radar sweeps across studio, upbeat dances, cheers at desk, waters plant
 const COPILOT_CHOICES: &[ActionChoice] = &[
-    act_choice(Some(SpotId::Plant), 0.0, IdleAct::Water, 7, 11, 4),
-    act_choice(Some(SpotId::RugRight), 0.0, IdleAct::Stretch, 6, 9, 3),
-    act_choice(None, 0.0, IdleAct::Sit, 8, 13, 3),
-    act_choice(Some(SpotId::Coffee), 0.0, IdleAct::Sip, 7, 10, 2),
-    act_choice(Some(SpotId::Window), 0.0, IdleAct::Look, 7, 10, 2),
+    act_choice(Some(SpotId::RadarSpot), 0.0, IdleAct::RadarPing, 7, 11, 4),
+    act_choice(Some(SpotId::LoungeRight), 0.0, IdleAct::Dance, 6, 9, 4),
+    act_choice(None, 0.0, IdleAct::Cheer, 7, 10, 4),
+    act_choice(Some(SpotId::Coffee), 0.0, IdleAct::Sip, 6, 9, 2),
+    act_choice(Some(SpotId::Plant), 0.0, IdleAct::Water, 6, 9, 2),
+    act_choice(Some(SpotId::Window), 0.0, IdleAct::RadarPing, 5, 8, 2),
 ];
 
 const GENERIC_CHOICES: &[ActionChoice] = &[
     act_choice(None, 0.0, IdleAct::Sit, 9, 14, 3),
-    act_choice(Some(SpotId::RugCenter), 0.0, IdleAct::Stroll, 7, 10, 2),
-    act_choice(Some(SpotId::Coffee), 0.0, IdleAct::Sip, 7, 10, 2),
+    act_choice(Some(SpotId::LoungeLeft), 0.0, IdleAct::Dance, 6, 8, 2),
+    act_choice(Some(SpotId::Coffee), 0.0, IdleAct::Sip, 6, 10, 2),
 ];
 
 fn persona_for(id: &str) -> Persona {
@@ -121,37 +140,37 @@ fn persona_for(id: &str) -> Persona {
         "claude" => Persona {
             speed: 0.95,
             tempo: 2,
-            move_style: MoveStyle::Walk,
+            move_style: MoveStyle::Trot,
             choices: CLAUDE_CHOICES,
         },
         "antigravity" => Persona {
-            speed: 1.35,
+            speed: 1.55,
             tempo: 1,
-            move_style: MoveStyle::Float,
+            move_style: MoveStyle::ZeroG,
             choices: ANTIGRAVITY_CHOICES,
         },
         "codex" => Persona {
-            speed: 1.05,
+            speed: 1.15,
             tempo: 2,
             move_style: MoveStyle::Float,
             choices: CODEX_CHOICES,
         },
         "cursor" => Persona {
-            speed: 1.40,
+            speed: 1.75,
             tempo: 1,
-            move_style: MoveStyle::Walk,
+            move_style: MoveStyle::Dash,
             choices: CURSOR_CHOICES,
         },
         "copilot" => Persona {
-            speed: 1.25,
+            speed: 1.45,
             tempo: 1,
-            move_style: MoveStyle::Walk,
+            move_style: MoveStyle::Bounce,
             choices: COPILOT_CHOICES,
         },
         _ => Persona {
-            speed: 1.20,
+            speed: 1.3,
             tempo: 1,
-            move_style: MoveStyle::Walk,
+            move_style: MoveStyle::Standard,
             choices: GENERIC_CHOICES,
         },
     }
@@ -195,7 +214,9 @@ pub struct Actor {
     pub tempo: usize,
     pub move_style: MoveStyle,
     pub act_phase: u16,
+    pub trail: [(f32, f32); 2],
     goal_x: f32,
+    anchor_x: f32,
     planned: ActionChoice,
     has_planned: bool,
     arrived_here: bool,
@@ -217,11 +238,23 @@ impl Actor {
     pub fn seated(&self) -> bool {
         self.at_desk()
             && (self.state.is_active()
-                || matches!(self.act, IdleAct::Sit | IdleAct::Sketch | IdleAct::Nap))
+                || matches!(
+                    self.act,
+                    IdleAct::Sit
+                        | IdleAct::Nap
+                        | IdleAct::Sketch
+                        | IdleAct::Compile
+                        | IdleAct::Orbit
+                        | IdleAct::Cheer
+                ))
+    }
+
+    pub fn hop(&self) -> bool {
+        matches!(self.move_style, MoveStyle::ZeroG | MoveStyle::Bounce)
     }
 
     pub fn float_bob(&self) -> bool {
-        matches!(self.move_style, MoveStyle::Float)
+        matches!(self.move_style, MoveStyle::Float | MoveStyle::ZeroG)
     }
 }
 
@@ -324,7 +357,9 @@ impl StudioSim {
                         tempo: p.tempo,
                         move_style: p.move_style,
                         act_phase: 0,
+                        trail: [(enter_x, enter_y), (enter_x, enter_y)],
                         goal_x: enter_x,
+                        anchor_x: enter_x,
                         planned: first_choice,
                         has_planned: false,
                         arrived_here: false,
@@ -382,7 +417,9 @@ impl StudioSim {
                 let anchor = anchor_for(SpotId::Desk(d));
                 let speed = pers.speed.max(1.8);
                 actor.goal_x = anchor.x;
+                let prev_pos = (actor.pos_x, actor.foot_y);
                 let arrived = move_2d(&mut actor, anchor.x, anchor.foot_y, speed, d, &xs);
+                actor.trail = [prev_pos, actor.trail[0]];
                 actor.act = IdleAct::None;
                 actor.act_phase = 0;
                 if arrived {
@@ -397,8 +434,7 @@ impl StudioSim {
                     && let Some(sp) = actor.planned.spot
                 {
                     let anch = anchor_for(sp);
-                    if anch.exclusive && occupied.get(&sp).map(|&owner| owner != d).unwrap_or(false)
-                    {
+                    if anch.exclusive && spot_taken(sp, d, &occupied) {
                         actor.has_planned = false;
                         actor.arrived_here = false;
                     }
@@ -431,7 +467,11 @@ impl StudioSim {
                 let arrived = if actor.arrived_here {
                     true
                 } else {
-                    move_2d(&mut actor, goal_x, target_anchor.foot_y, pers.speed, d, &xs)
+                    let prev_pos = (actor.pos_x, actor.foot_y);
+                    let reached =
+                        move_2d(&mut actor, goal_x, target_anchor.foot_y, pers.speed, d, &xs);
+                    actor.trail = [prev_pos, actor.trail[0]];
+                    reached
                 };
 
                 if !arrived {
@@ -441,6 +481,7 @@ impl StudioSim {
                     actor.moving = false;
                     if !actor.arrived_here {
                         actor.arrived_here = true;
+                        actor.anchor_x = goal_x;
                         let span = chosen.max_ticks.saturating_sub(chosen.min_ticks) + 1;
                         let dur_units =
                             chosen.min_ticks + (xorshift64(&mut actor.rng_state) as u16 % span);
@@ -453,13 +494,7 @@ impl StudioSim {
                         actor.last_spot = chosen.spot;
                     } else {
                         actor.act_phase = actor.act_phase.wrapping_add(1);
-                        if actor.act == IdleAct::Stroll {
-                            actor.facing = match (actor.act_phase / 10) % 4 {
-                                0 => FaceDir::Left,
-                                2 => FaceDir::Right,
-                                _ => FaceDir::Front,
-                            };
-                        }
+                        run_idle_choreography(&mut actor);
                         actor.beat_left = actor.beat_left.saturating_sub(1);
                         if actor.beat_left == 0 {
                             actor.has_planned = false;
@@ -497,6 +532,18 @@ impl StudioSim {
     }
 }
 
+/// Whether another agent holds this spot, or one so close that the two
+/// mascots (16 px wide) would overlap, such as the shelf and the plant.
+fn spot_taken(spot: SpotId, self_idx: usize, occupied: &HashMap<SpotId, usize>) -> bool {
+    let here = anchor_for(spot);
+    occupied.iter().any(|(&other, &owner)| {
+        let there = anchor_for(other);
+        owner != self_idx
+            && (other == spot
+                || ((here.x - there.x).abs() < 14.0 && (here.foot_y - there.foot_y).abs() < 8.0))
+    })
+}
+
 fn pick_next_choice(
     actor: &mut Actor,
     choices: &[ActionChoice],
@@ -510,17 +557,13 @@ fn pick_next_choice(
         let spot = c.spot.unwrap_or(SpotId::Desk(self_idx));
         let anch = anchor_for(spot);
 
-        // Hard exclusion 1: every shared station and rug spot is exclusive
-        if anch.exclusive
-            && occupied
-                .get(&spot)
-                .map(|&owner| owner != self_idx)
-                .unwrap_or(false)
-        {
+        // Hard exclusion 1: exclusive station (or one right next to it)
+        // currently claimed by another agent
+        if anch.exclusive && spot_taken(spot, self_idx, occupied) {
             continue;
         }
 
-        // Hard exclusion 2: non-desk spot must keep >= 16px breathing room from other idle agents
+        // Hard exclusion 2: non-desk floor spot too close (< 16px) to another idle agent
         let cand_x = anch.x + c.dx;
         if c.spot.is_some() {
             let crowded = idle_locs.iter().enumerate().any(|(other_i, &(ox, ogx))| {
@@ -541,15 +584,11 @@ fn pick_next_choice(
     }
 
     if scored.is_empty() {
+        // Fallback ignoring floor spacing if room is crowded, still respecting exclusive locks
         for (idx, c) in choices.iter().enumerate() {
             let spot = c.spot.unwrap_or(SpotId::Desk(self_idx));
             let anch = anchor_for(spot);
-            if anch.exclusive
-                && occupied
-                    .get(&spot)
-                    .map(|&owner| owner != self_idx)
-                    .unwrap_or(false)
-            {
+            if anch.exclusive && spot_taken(spot, self_idx, occupied) {
                 continue;
             }
             scored.push((idx, u32::from(c.weight.max(1)) * 12));
@@ -560,6 +599,7 @@ fn pick_next_choice(
         return act_choice(None, 0.0, IdleAct::Sit, 8, 12, 1);
     }
 
+    // Never repeat the exact same IdleAct consecutively if any alternative exists
     let has_different_act = scored
         .iter()
         .any(|&(idx, _)| choices[idx].act != actor.last_act);
@@ -579,6 +619,62 @@ fn pick_next_choice(
         roll -= w;
     }
     choices[scored[0].0]
+}
+
+fn run_idle_choreography(actor: &mut Actor) {
+    let prev = (actor.pos_x, actor.foot_y);
+    match actor.act {
+        IdleAct::Ponder => {
+            // Slow thoughtful +/-2px pacing around anchor with calm turns
+            let cycle = (actor.act_phase / 10) % 4;
+            let (target_dx, dir) = match cycle {
+                0 => (-2.0, FaceDir::Left),
+                1 => (0.0, FaceDir::Front),
+                2 => (2.0, FaceDir::Right),
+                _ => (0.0, FaceDir::Front),
+            };
+            let tx = actor.anchor_x + target_dx;
+            if (actor.pos_x - tx).abs() > 0.25 {
+                actor.pos_x += if tx > actor.pos_x { 0.35 } else { -0.35 };
+            }
+            actor.facing = dir;
+        }
+        IdleAct::DashPace => {
+            // Snappy +/-4px micro-dashes with quick turns + speed trail update
+            let cycle = (actor.act_phase / 6) % 4;
+            let (target_dx, dir) = match cycle {
+                0 => (4.0, FaceDir::Right),
+                1 => (4.0, FaceDir::Front),
+                2 => (-4.0, FaceDir::Left),
+                _ => (-4.0, FaceDir::Front),
+            };
+            let tx = actor.anchor_x + target_dx;
+            if (actor.pos_x - tx).abs() > 0.5 {
+                actor.pos_x += if tx > actor.pos_x { 1.4 } else { -1.4 };
+            } else {
+                actor.pos_x = tx;
+            }
+            actor.facing = dir;
+            actor.trail = [prev, actor.trail[0]];
+        }
+        IdleAct::Dance | IdleAct::Cheer => {
+            if actor.act_phase.is_multiple_of(4) {
+                actor.facing = match actor.facing {
+                    FaceDir::Left => FaceDir::Right,
+                    _ => FaceDir::Left,
+                };
+            }
+        }
+        IdleAct::RadarPing => {
+            // Sweep radar gaze left -> front -> right -> front
+            actor.facing = match (actor.act_phase / 6) % 4 {
+                0 => FaceDir::Left,
+                2 => FaceDir::Right,
+                _ => FaceDir::Front,
+            };
+        }
+        _ => {}
+    }
 }
 
 /// 2D waypoint pathing using dual-lane walkway (leftward on upper lane, rightward on lower lane)

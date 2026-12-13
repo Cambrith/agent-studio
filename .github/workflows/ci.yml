@@ -9,14 +9,12 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+# Windows is the officially supported platform (Linux support is planned,
+# macOS is under evaluation). windows-latest runs the same build users get.
 jobs:
   check-and-test:
-    name: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    name: windows-latest
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -27,14 +25,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
-      - name: Install Linux build dependencies
-        if: matrix.os == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config
-
       - name: Check formatting
-        if: matrix.os == 'ubuntu-latest'
         run: cargo fmt --all -- --check
 
       - name: Clippy
@@ -46,16 +37,12 @@ jobs:
       - name: Build release binaries
         run: cargo build --release --workspace
 
-      - name: Smoke-test release binaries (Unix)
-        if: matrix.os != 'windows-latest'
-        run: |
-          ./target/release/agent-core-cli --lang en > /dev/null
-          ./target/release/agent-studio --snapshot-demo /tmp/ci-shots
-
-      - name: Smoke-test release binaries (Windows)
-        if: matrix.os == 'windows-latest'
+      - name: Smoke-test release binaries
         shell: pwsh
         run: |
           .\target\release\agent-core-cli.exe --lang en | Out-Null
-          .\target\release\agent-studio.exe --snapshot-demo "$env:TEMP\ci-shots"
+          # agent-studio.exe is a GUI-subsystem app: PowerShell does not wait
+          # for it unless asked to.
+          $p = Start-Process .\target\release\agent-studio.exe -ArgumentList '--snapshot-demo', "$env:TEMP\ci-shots" -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode -ne 0) { throw "snapshot-demo exited with $($p.ExitCode)" }
           if (!(Test-Path "$env:TEMP\ci-shots\demo_working_waiting.png")) { throw "Missing snapshot output" }

@@ -348,28 +348,29 @@ fn build_mascot(
 
     let (idle, walk, work, sleep, jump) = match style {
         AnimStyle::ClaudeTrot => {
-            // Claude: calm 4-paw walk, gentle breathing + blink, steady typing claws
+            // Claude: 4-paw crisp diagonal trot, expressive squash-breathe, alternating claw taps
+            let wide_eyes = shifted_eyes(&base, eyes, 0);
             let idle = vec![
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
                 compose(&base, legs_y, 1, 0, None, &groups, &[]),
                 compose(&base, legs_y, 1, 0, None, &groups, &[]),
-                compose(&base, legs_y, 0, 0, None, &groups, &[]),
+                compose(&wide_eyes, legs_y, 0, 0, None, &groups, &[]),
                 compose(&closed, legs_y, 0, 0, None, &groups, &[]),
-                compose(&base, legs_y, 0, 0, None, &groups, &[]),
+                compose(&base, legs_y, 1, 0, None, &groups, &[]),
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
             ];
             let walk = vec![
                 compose(&base, legs_y, 0, 0, Some(0), &groups, &[]),
-                compose(&base, legs_y, 1, 0, None, &groups, &[]),
+                compose(&base, legs_y, 1, 0, Some(1), &groups, &[]),
                 compose(&base, legs_y, 0, 0, Some(1), &groups, &[]),
-                compose(&base, legs_y, 1, 0, None, &groups, &[]),
+                compose(&base, legs_y, 1, 0, Some(0), &groups, &[]),
             ];
             let work = vec![
                 compose(&base, legs_y, 1, 0, None, &groups, &h_l),
+                compose(&base, legs_y, 0, 0, None, &groups, &h_r),
+                compose(&closed, legs_y, 1, 0, None, &groups, &h_l),
                 compose(&base, legs_y, 1, 0, None, &groups, &h_r),
-                compose(&base, legs_y, 1, 0, None, &groups, &h_l),
-                compose(&closed, legs_y, 1, 0, None, &groups, &h_r),
             ];
             let sleep = vec![
                 compose(&closed, legs_y, 1, 0, None, &groups, &[]),
@@ -386,7 +387,7 @@ fn build_mascot(
             (idle, walk, work, sleep, jump)
         }
         AnimStyle::AntigravityFloat => {
-            // Antigravity: gentle 1px float bob, smooth step, calm typing
+            // Antigravity: weightless float bob in idle, calm typing, no glints
             let idle = vec![
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
                 compose(&base, legs_y, 0, -1, None, &groups, &[]),
@@ -398,9 +399,9 @@ fn build_mascot(
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
             ];
             let walk = vec![
-                compose(&base, legs_y, 0, 0, Some(0), &groups, &[]),
+                compose(&base, legs_y, 0, -1, Some(0), &groups, &[]),
                 compose(&base, legs_y, 0, -1, None, &groups, &[]),
-                compose(&base, legs_y, 0, 0, Some(1), &groups, &[]),
+                compose(&base, legs_y, 0, -1, Some(1), &groups, &[]),
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
             ];
             let work = vec![
@@ -424,7 +425,30 @@ fn build_mascot(
             (idle, walk, work, sleep, jump)
         }
         AnimStyle::CodexTerminal => {
-            // Codex: clean minimalist terminal cursor blink in idle & typing (no noisy colored screen splashes)
+            // Codex: CRT cursor blink in idle, live scrolling emerald code on screen in work, dim sleep dot
+            let mut code1 = closed;
+            let mut code2 = closed;
+            let emerald = hex("#4ade80");
+            let cyan = hex("#67efff");
+            let dim_screen = hex("#3957c3");
+            for (x, y) in [(5, 5), (6, 5), (7, 5), (4, 6), (5, 6), (8, 6), (9, 6)] {
+                code1[y][x] = emerald;
+            }
+            for (x, y) in [
+                (4, 5),
+                (5, 5),
+                (8, 5),
+                (6, 6),
+                (7, 6),
+                (9, 6),
+                (5, 7),
+                (6, 7),
+            ] {
+                code2[y][x] = if y == 7 { cyan } else { emerald };
+            }
+            let mut sleep_g = closed;
+            sleep_g[6][7] = dim_screen;
+
             let idle = vec![
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
@@ -436,27 +460,27 @@ fn build_mascot(
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
             ];
             let walk = vec![
-                compose(&base, legs_y, 0, 0, Some(0), &groups, &[]),
+                compose(&base, legs_y, 0, -1, Some(0), &groups, &[]),
                 compose(&closed, legs_y, 0, 0, None, &groups, &[]),
-                compose(&base, legs_y, 0, 0, Some(1), &groups, &[]),
+                compose(&base, legs_y, 0, -1, Some(1), &groups, &[]),
                 compose(&base, legs_y, 1, 0, None, &groups, &[]),
             ];
             let work = vec![
+                compose(&code1, legs_y, 1, 0, None, &groups, &h_l),
+                compose(&code2, legs_y, 1, 0, None, &groups, &h_r),
                 compose(&base, legs_y, 1, 0, None, &groups, &h_l),
-                compose(&closed, legs_y, 1, 0, None, &groups, &h_r),
-                compose(&base, legs_y, 1, 0, None, &groups, &h_l),
-                compose(&closed, legs_y, 1, 0, None, &groups, &h_r),
+                compose(&code1, legs_y, 1, 0, None, &groups, &h_r),
             ];
             let sleep = vec![
                 compose(&closed, legs_y, 1, 0, None, &groups, &[]),
-                compose(&closed, legs_y, 1, 0, None, &groups, &[]),
+                compose(&sleep_g, legs_y, 1, 0, None, &groups, &[]),
                 compose(&closed, legs_y, 0, 0, None, &groups, &[]),
-                compose(&closed, legs_y, 0, 0, None, &groups, &[]),
+                compose(&sleep_g, legs_y, 0, 0, None, &groups, &[]),
             ];
             let jump = vec![
                 compose(&base, legs_y, 1, 0, None, &groups, &[]),
-                compose(&base, legs_y, 0, -1, None, &groups, &[]),
-                compose(&base, legs_y, 0, -2, None, &groups, &[]),
+                compose(&code1, legs_y, 0, -1, None, &groups, &[]),
+                compose(&code2, legs_y, 0, -2, None, &groups, &[]),
                 compose(&base, legs_y, 0, -1, None, &groups, &[]),
             ];
             (idle, walk, work, sleep, jump)
@@ -500,31 +524,45 @@ fn build_mascot(
             (idle, walk, work, sleep, jump)
         }
         AnimStyle::CopilotAviator => {
-            // Copilot: calm monochrome aviator goggles highlight & clean natural animations
+            // Copilot: monochrome charcoal/white aviator goggles shimmer + cheerful expression
             let mut gleam = base;
             let g_hi = hex("#ffffff");
             set_if_opaque(&mut gleam, 4, 2, g_hi);
             set_if_opaque(&mut gleam, 10, 2, g_hi);
+            set_if_opaque(&mut gleam, 5, 3, g_hi);
+            set_if_opaque(&mut gleam, 11, 3, g_hi);
+
+            let mut happy = base;
+            let white = hex("#f6f8fa");
+            let eye = hex("#1f2328");
+            let cheek = hex("#d0d7de");
+            happy[6][6] = eye;
+            happy[6][9] = eye;
+            happy[7][6] = white;
+            happy[7][9] = white;
+            happy[7][4] = cheek;
+            happy[7][11] = cheek;
+
             let idle = vec![
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
                 compose(&gleam, legs_y, 0, 0, None, &groups, &[]),
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
                 compose(&base, legs_y, 1, 0, None, &groups, &[]),
-                compose(&base, legs_y, 1, 0, None, &groups, &[]),
+                compose(&happy, legs_y, 1, 0, None, &groups, &[]),
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
                 compose(&closed, legs_y, 0, 0, None, &groups, &[]),
                 compose(&base, legs_y, 0, 0, None, &groups, &[]),
             ];
             let walk = vec![
                 compose(&base, legs_y, 0, 0, Some(0), &groups, &[]),
-                compose(&gleam, legs_y, 1, 0, None, &groups, &[]),
+                compose(&gleam, legs_y, 1, -1, None, &groups, &[]),
                 compose(&base, legs_y, 0, 0, Some(1), &groups, &[]),
                 compose(&base, legs_y, 1, 0, None, &groups, &[]),
             ];
             let work = vec![
                 compose(&gleam, legs_y, 1, 0, None, &groups, &h_l),
                 compose(&base, legs_y, 1, 0, None, &groups, &h_r),
-                compose(&base, legs_y, 1, 0, None, &groups, &h_l),
+                compose(&happy, legs_y, 1, 0, None, &groups, &h_l),
                 compose(&closed, legs_y, 1, 0, None, &groups, &h_r),
             ];
             let sleep = vec![
@@ -535,9 +573,9 @@ fn build_mascot(
             ];
             let jump = vec![
                 compose(&base, legs_y, 1, 0, None, &groups, &[]),
+                compose(&happy, legs_y, 0, -1, None, &groups, &[]),
+                compose(&happy, legs_y, 0, -2, None, &groups, &[]),
                 compose(&gleam, legs_y, 0, -1, None, &groups, &[]),
-                compose(&gleam, legs_y, 0, -2, None, &groups, &[]),
-                compose(&base, legs_y, 0, -1, None, &groups, &[]),
             ];
             (idle, walk, work, sleep, jump)
         }

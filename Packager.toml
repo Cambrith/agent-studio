@@ -1,6 +1,6 @@
 name = "agent-studio"
 productName = "AgentStudio"
-version = "0.1.0"
+version = "0.1.1"
 identifier = "io.github.cambrith.agent-studio"
 publisher = "Cambrith"
 description = "Universal pixel-art desktop studio and deterministic status monitor for local AI coding agents"
@@ -22,20 +22,13 @@ binaries = [
     { path = "agent-core-cli", main = false },
 ]
 
-# Formats are chosen per OS with `--formats` in .github/workflows/release.yml.
-# The universal macOS job builds both architectures, merges them with `lipo`,
-# and packages from a generated copy of this file without this hook, so the
-# native rebuild cannot overwrite the universal binaries.
+# Formats (nsis, wix) are chosen with `--formats` in .github/workflows/release.yml.
 beforePackagingCommand = "cargo build --release --workspace"
-
-[deb]
-section = "utils"
-priority = "optional"
-depends = ["libxkbcommon0", "libwayland-client0"]
-desktopTemplate = "packaging/linux/agent-studio.desktop"
-
-[macos]
-minimumSystemVersion = "12.0"
 
 [nsis]
 installerIcon = "assets/icons/icon.ico"
+# Same as the cargo-packager template, plus removal of the "Start with Windows"
+# registry value on uninstall.
+template = "packaging/windows/installer.nsi"
+# Offers a "delete app data" checkbox in the uninstaller (config.toml).
+appdataPaths = ["$APPDATA\\agent-studio"]

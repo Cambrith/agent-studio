@@ -4,6 +4,29 @@ All notable changes to **AgentStudio** are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [0.1.1] - 2026-12-13
+
+### Changed
+- **Supported platforms:** AgentStudio is now officially supported on Windows 11 and Windows 10. CI and the release workflow run on Windows only, and the Linux, macOS, Homebrew, Arch, Gentoo and FreeBSD packaging files were removed. Official Linux support is planned for a future release; macOS support is under evaluation.
+
+### Added
+- **Minimal widget layout:** no title; one slim row with the Studio and History tabs, the status, a sliders icon for Settings and `×`. The studio fills the width at a whole-pixel scale in its own frame; below it, a separate list shows each working agent on one line with its mascot, so they fit without scrolling. When nobody is working, the Studio tab shows only the studio: past sessions appear only in the History tab, where each row shows the agent's mascot. Language is chosen in **Settings > Language** (Auto, English, Português (BR)).
+- **Studio:** the livelier idle animations are back (Antigravity floats higher, Cursor dashes, Codex compiles, Copilot sweeps its radar and dances, Claude ponders on the rug), without extra effects around the mascots: no ring or particles around Antigravity and no trail or marks beside Cursor. Resting mascots never stand on top of each other: nearby stations are locked together and the rug spots are spread out.
+- **Windows desktop widget mode** (new default on Windows): borderless window that stays behind other windows and survives `Win+D` / Show desktop, has no taskbar button, is moved by holding and dragging it anywhere outside its buttons and resized from a corner grip, and closes with a `×` button. Position and size are saved in `config.toml` (`[window_geometry]`) and checked against the connected monitors on start.
+- **Settings > Window**: `On desktop`, `Normal` or `Always on top` (`window_layer` in `config.toml`; the v0.1.0 `always_on_top = true` setting is migrated to `Always on top`).
+- **Start with Windows** toggle (on by default), stored as an `HKCU\...\Run` entry. The NSIS uninstaller removes it and offers to delete `%APPDATA%\agent-studio`.
+- Single instance: opening AgentStudio again shows the running copy instead of starting a second one.
+
+### Fixed
+- **Windows:** the widget could disappear behind the desktop (it was sent to the very bottom of the window order, which on Windows 11 is below the desktop window). It now sits directly above the desktop icons window and checks its place every two seconds.
+- **Studio:** Claude no longer shows a white patch over his body while he sits at his desk.
+- **Windows:** no console window opens next to the app anymore (GUI subsystem); CLI flags such as `--help` still print to the terminal that launched them.
+- **Windows:** the executable, taskbar and Alt+Tab now show the AgentStudio icon and version information.
+- **Windows:** language `Auto` follows the language Windows is displayed in (Settings > Time & language), so a Windows in Portuguese opens the widget in PT-BR from the first run, even when a terminal sets `LANG`.
+- **Windows:** the Cursor launcher no longer fails with `os error 193` (it ran the extensionless shell script); launchers resolve only `.exe` / `.cmd` / `.bat` and also look in the default per-user install folders of Claude, Antigravity and Cursor. Launched apps no longer inherit a console.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

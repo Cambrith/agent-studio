@@ -168,32 +168,39 @@ fn each_official_agent_uses_distinct_signature_actions_and_never_repeats_identic
 
     for _ in 0..900 {
         sim.step();
-        let mut occupied_non_desk = Vec::new();
-        for (d, slot) in sim.actors.iter().enumerate() {
-            if let Some(a) = slot
+        // Two agents resting away from their desks never overlap: a mascot
+        // is 16 px wide, so their spots must stay further apart than that
+        // allows for an overlap.
+        let mut parked: Vec<(f32, f32)> = Vec::new();
+        for a in sim.actors.iter().flatten() {
+            if !a.moving && !a.at_desk() {
+                for &(x, y) in &parked {
+                    assert!(
+                        (a.pos_x - x).abs() >= 14.0 || (a.foot_y - y).abs() >= 8.0,
+                        "two agents overlap near ({x}, {y}) and ({}, {})",
+                        a.pos_x,
+                        a.foot_y
+                    );
+                }
+                parked.push((a.pos_x, a.foot_y));
+            }
+        }
+        for d in 0..5 {
+            if let Some(ref a) = sim.actors[d]
                 && !a.moving
                 && a.act != IdleAct::None
+                && prev[d] != Some(a.act)
             {
-                if !a.at_desk() {
-                    let key = (a.pos_x.round() as i32, a.foot_y.round() as i32);
-                    assert!(
-                        !occupied_non_desk.contains(&key),
-                        "two agents collided at spot {key:?}"
+                if let Some(last) = seen[d].last().copied() {
+                    assert_ne!(
+                        last, a.act,
+                        "agent at desk {d} repeated {:?} back-to-back",
+                        a.act
                     );
-                    occupied_non_desk.push(key);
                 }
-                if prev[d] != Some(a.act) {
-                    if let Some(last) = seen[d].last().copied() {
-                        assert_ne!(
-                            last, a.act,
-                            "agent at desk {d} repeated {:?} back-to-back",
-                            a.act
-                        );
-                    }
-                    seen[d].push(a.act);
-                    prev[d] = Some(a.act);
-                }
-            } else if slot.as_ref().is_some_and(|a| a.moving) {
+                seen[d].push(a.act);
+                prev[d] = Some(a.act);
+            } else if sim.actors[d].as_ref().is_some_and(|a| a.moving) {
                 prev[d] = None;
             }
         }
@@ -202,36 +209,36 @@ fn each_official_agent_uses_distinct_signature_actions_and_never_repeats_identic
     assert!(
         seen[0]
             .iter()
-            .any(|act| matches!(act, IdleAct::Sketch | IdleAct::Sip)),
-        "claude routine missing: {:?}",
+            .any(|act| matches!(act, IdleAct::Sketch | IdleAct::Ponder | IdleAct::Sip)),
+        "claude signature act missing: {:?}",
         seen[0]
     );
     assert!(
         seen[1]
             .iter()
-            .any(|act| matches!(act, IdleAct::Look | IdleAct::Water | IdleAct::Stroll)),
-        "antigravity routine missing: {:?}",
+            .any(|act| matches!(act, IdleAct::Hover | IdleAct::Orbit | IdleAct::Stargaze)),
+        "antigravity signature act missing: {:?}",
         seen[1]
     );
     assert!(
         seen[2]
             .iter()
-            .any(|act| matches!(act, IdleAct::Nap | IdleAct::Stretch)),
-        "codex routine missing: {:?}",
+            .any(|act| matches!(act, IdleAct::Compile | IdleAct::ScanShelf | IdleAct::Nap)),
+        "codex signature act missing: {:?}",
         seen[2]
     );
     assert!(
         seen[3]
             .iter()
-            .any(|act| matches!(act, IdleAct::Stroll | IdleAct::Read | IdleAct::Sip)),
-        "cursor routine missing: {:?}",
+            .any(|act| matches!(act, IdleAct::LaserScan | IdleAct::DashPace)),
+        "cursor signature act missing: {:?}",
         seen[3]
     );
     assert!(
         seen[4]
             .iter()
-            .any(|act| matches!(act, IdleAct::Water | IdleAct::Stretch)),
-        "copilot routine missing: {:?}",
+            .any(|act| matches!(act, IdleAct::RadarPing | IdleAct::Cheer | IdleAct::Dance)),
+        "copilot signature act missing: {:?}",
         seen[4]
     );
 }
@@ -241,14 +248,24 @@ fn all_idle_acts_render_safely_on_all_five_desks() {
     let all_acts = [
         IdleAct::None,
         IdleAct::Sit,
-        IdleAct::Sketch,
         IdleAct::Sip,
         IdleAct::Read,
         IdleAct::Water,
         IdleAct::Look,
-        IdleAct::Nap,
         IdleAct::Stretch,
-        IdleAct::Stroll,
+        IdleAct::Nap,
+        IdleAct::Dance,
+        IdleAct::Sketch,
+        IdleAct::Ponder,
+        IdleAct::Hover,
+        IdleAct::Stargaze,
+        IdleAct::Orbit,
+        IdleAct::Compile,
+        IdleAct::ScanShelf,
+        IdleAct::LaserScan,
+        IdleAct::DashPace,
+        IdleAct::RadarPing,
+        IdleAct::Cheer,
     ];
     let renderer = StudioRenderer::new();
     let mut sim = StudioSim::new();

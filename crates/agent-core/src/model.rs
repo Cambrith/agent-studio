@@ -1,5 +1,16 @@
 use serde::{Deserialize, Serialize};
 
+/// Whether Windows itself is displayed in Portuguese: the display language the
+/// user picked in Settings > Time & language, not the regional format.
+#[cfg(windows)]
+fn windows_ui_is_portuguese() -> bool {
+    use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
+    const LANG_PORTUGUESE: u16 = 0x16;
+    // SAFETY: takes no arguments and only reads the user's settings.
+    let lang_id = unsafe { GetUserDefaultUILanguage() };
+    lang_id & 0x3ff == LANG_PORTUGUESE
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum Lang {
@@ -10,6 +21,22 @@ pub enum Lang {
 
 impl Lang {
     pub fn from_env() -> Self {
+        // On Windows, follow the language Windows is displayed in. Terminals
+        // such as Git Bash set LANG too, so it must not win over the system.
+        #[cfg(windows)]
+        {
+            if windows_ui_is_portuguese() {
+                Lang::PtBr
+            } else {
+                Lang::En
+            }
+        }
+        #[cfg(not(windows))]
+        Self::from_locale_vars()
+    }
+
+    #[cfg(not(windows))]
+    fn from_locale_vars() -> Self {
         for var in ["LC_ALL", "LC_MESSAGES", "LANG"] {
             if let Ok(val) = std::env::var(var) {
                 let low = val.to_lowercase();

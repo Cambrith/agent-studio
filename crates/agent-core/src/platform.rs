@@ -405,15 +405,22 @@ pub fn is_focusable(agent_id: &str) -> bool {
 fn find_executable(candidates: &[&str]) -> Option<String> {
     let home = dirs::home_dir();
     for cand in candidates {
-        let p = Path::new(cand);
-        if p.is_absolute() && p.exists() {
-            return Some(cand.to_string());
+        // Unix absolute paths (`/usr/bin/...`, `/Applications/...`) mean nothing
+        // on Windows: there they would resolve against the current drive root.
+        if cfg!(windows) && cand.starts_with('/') {
+            continue;
         }
-        if let Some(ref h) = home {
-            let local = h.join(".local/bin").join(cand);
-            if local.exists() {
-                return Some(local.to_string_lossy().into_owned());
+        let p = Path::new(cand);
+        if p.is_absolute() {
+            if p.is_file() {
+                return Some(cand.to_string());
             }
+            continue;
+        }
+        if let Some(ref h) = home
+            && let Some(local) = resolve_in_dir(&h.join(".local").join("bin"), cand)
+        {
+            return Some(local.to_string_lossy().into_owned());
         }
         if let Some(found) = which_in_path(cand) {
             return Some(found.to_string_lossy().into_owned());
@@ -422,24 +429,57 @@ fn find_executable(candidates: &[&str]) -> Option<String> {
     None
 }
 
-pub fn which_in_path(bin: &str) -> Option<PathBuf> {
-    let path_var = std::env::var_os("PATH")?;
-    for dir in std::env::split_paths(&path_var) {
-        let full = dir.join(bin);
-        if full.is_file() {
-            return Some(full);
+/// Finds `bin` inside `dir`. On Windows only files with an executable
+/// extension count, and `.exe` wins over `.cmd`/`.bat`: tools such as Cursor
+/// ship an extensionless shell script next to `cursor.cmd`, and spawning that
+/// script fails with "not a valid Win32 application" (os error 193).
+fn resolve_in_dir(dir: &Path, bin: &str) -> Option<PathBuf> {
+    #[cfg(windows)]
+    {
+        let has_exec_ext = Path::new(bin)
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| ["exe", "cmd", "bat"].contains(&e.to_ascii_lowercase().as_str()));
+        if has_exec_ext {
+            let full = dir.join(bin);
+            return full.is_file().then_some(full);
         }
-        #[cfg(target_os = "windows")]
-        {
-            for ext in ["exe", "cmd", "bat"] {
-                let with_ext = dir.join(format!("{bin}.{ext}"));
-                if with_ext.is_file() {
-                    return Some(with_ext);
-                }
+        for ext in ["exe", "cmd", "bat"] {
+            let with_ext = dir.join(format!("{bin}.{ext}"));
+            if with_ext.is_file() {
+                return Some(with_ext);
             }
         }
+        None
     }
-    None
+    #[cfg(not(windows))]
+    {
+        let full = dir.join(bin);
+        full.is_file().then_some(full)
+    }
+}
+
+pub fn which_in_path(bin: &str) -> Option<PathBuf> {
+    let path_var = std::env::var_os("PATH")?;
+    std::env::split_paths(&path_var).find_map(|dir| resolve_in_dir(&dir, bin))
+}
+
+/// Install locations of the desktop apps on Windows, which are usually not on PATH.
+#[cfg(windows)]
+fn windows_app_candidates(id: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    if let Some(local) = dirs::data_local_dir() {
+        let rel: &[&str] = match id {
+            "claude" => &["AnthropicClaude\\claude.exe"],
+            "antigravity" => &["Programs\\Antigravity\\Antigravity.exe"],
+            "cursor" => &["Programs\\cursor\\Cursor.exe"],
+            _ => &[],
+        };
+        for r in rel {
+            out.push(local.join(r).to_string_lossy().into_owned());
+        }
+    }
+    out
 }
 
 struct LauncherSpec {
@@ -512,7 +552,16 @@ fn launcher_specs() -> Vec<LauncherSpec> {
         if seen.contains(id) {
             continue;
         }
-        if let Some(cmd) = find_executable(bins) {
+        #[cfg(windows)]
+        let found = {
+            let extra = windows_app_candidates(id);
+            let mut all: Vec<&str> = extra.iter().map(String::as_str).collect();
+            all.extend_from_slice(bins);
+            find_executable(&all)
+        };
+        #[cfg(not(windows))]
+        let found = find_executable(bins);
+        if let Some(cmd) = found {
             seen.insert(id);
             specs.push(LauncherSpec {
                 id,
@@ -543,14 +592,63 @@ pub fn launch_agent(agent_id: &str) -> Result<(), String> {
         .into_iter()
         .find(|s| s.id == low)
         .ok_or_else(|| format!("Unknown or unavailable agent: {low}"))?;
-    let mut cmd = Command::new(&spec.cmd[0]);
-    if spec.cmd.len() > 1 {
-        cmd.args(&spec.cmd[1..]);
+    spawn_detached(&spec.cmd)
+}
+
+/// Starts a program without tying it to AgentStudio.
+///
+/// On Windows this goes through `start`, like a double click: desktop apps
+/// open normally, `.cmd` shims work, and command line agents get their own
+/// console window instead of exiting at once on an empty stdin.
+#[cfg(windows)]
+fn spawn_detached(cmd: &[String]) -> Result<(), String> {
+    // ShellExecuteW starts the app the way Explorer does: no console window,
+    // no `cmd` quoting, and no inherited handles (so a caller that captures
+    // `agent-core-cli` output is not kept waiting by the launched app).
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+    fn wide(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
     }
-    cmd.stdin(Stdio::null())
+
+    let program = cmd.first().ok_or("Empty command")?;
+    let params = cmd[1..]
+        .iter()
+        .map(|a| format!("\"{}\"", a.replace('"', "")))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let (verb, file, params) = (wide("open"), wide(program), wide(&params));
+    // SAFETY: all pointers are valid NUL-terminated UTF-16 strings that
+    // outlive the call.
+    let rc = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            file.as_ptr(),
+            params.as_ptr(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    } as isize;
+    // Values above 32 mean success.
+    if rc > 32 {
+        Ok(())
+    } else {
+        Err(format!("ShellExecute failed ({rc})"))
+    }
+}
+#[cfg(not(windows))]
+fn spawn_detached(cmd: &[String]) -> Result<(), String> {
+    let program = cmd.first().ok_or("Empty command")?;
+    Command::new(program)
+        .args(&cmd[1..])
+        .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 pub fn open_folder(path: &str) -> Result<(), String> {

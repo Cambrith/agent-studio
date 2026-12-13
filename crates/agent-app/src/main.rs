@@ -1,10 +1,15 @@
+// A GUI app on Windows: without this the .exe also opens a console window,
+// and closing that console kills AgentStudio.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+mod desktop;
 mod i18n;
 mod theme;
 
 use std::path::Path;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use agent_core::config::{AppConfig, LanguagePreference};
+use agent_core::config::{AppConfig, LanguagePreference, WindowGeometry, WindowLayer};
 use agent_core::model::{AgentGroup, AgentState, DetectorSnapshot, Lang, StepStatus};
 use agent_core::{DetectOptions, collect_snapshot, platform};
 use agent_studio::scene::DayPeriod;
@@ -12,9 +17,22 @@ use agent_studio::{NATIVE_H, NATIVE_W, StudioRenderer, StudioSim, save_scaled_pn
 use chrono::Timelike;
 use iced::widget::image::{FilterMethod, Handle as ImageHandle};
 use iced::widget::{
-    Column, Container, Row, Space, button, column, container, image, row, scrollable, text,
+    Column, Container, Space, button, column, container, image, mouse_area, row, scrollable, stack,
+    text, tooltip,
 };
-use iced::{Alignment, Color, Element, Length, Size, Subscription, Task, Theme, window};
+use iced::{
+    Alignment, Color, Element, Length, Point, Size, Subscription, Task, Theme, mouse, window,
+};
+
+/// Fits the framed studio at 2x (352 x 136) plus three working agents, no scrolling.
+const DEFAULT_SIZE: Size = Size::new(380.0, 300.0);
+const MIN_SIZE: Size = Size::new(380.0, 200.0);
+/// Outer padding and spacing of the widget.
+const PAD: f32 = 8.0;
+/// Height of the header row and of its buttons.
+const HEADER_H: f32 = 24.0;
+/// Space between the studio and its frame.
+const STAGE_PAD: f32 = 5.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -36,10 +54,15 @@ enum Message {
     LaunchAgent(String),
     SetLanguage(LanguagePreference),
     ToggleCompact,
-    ToggleAlwaysOnTop,
+    SetLayer(WindowLayer),
+    ToggleAutostart,
     ToggleHideIdle,
     CyclePollInterval,
     WindowIdLoaded(Option<window::Id>),
+    WindowEvent(window::Id, window::Event),
+    DragWindow,
+    ResizeWindow,
+    CloseApp,
 }
 
 struct App {
@@ -50,9 +73,44 @@ struct App {
     sim: StudioSim,
     renderer: StudioRenderer,
     stage_handle: ImageHandle,
+    icons: Icons,
+    /// Current inner width of the window, used to scale the studio.
+    win_width: f32,
     expanded_key: Option<String>,
     copied_tag: Option<String>,
     poll_in_flight: bool,
+    window_id: Option<window::Id>,
+    /// Whether the window currently has the system title bar.
+    decorated: bool,
+    /// The window moved or was resized and the new geometry is not saved yet.
+    geometry_dirty: bool,
+}
+
+/// Applies the desktop pinning to the native window (Windows only).
+fn apply_native_layer(id: window::Id, layer: WindowLayer) -> Task<Message> {
+    let desktop = layer == WindowLayer::Desktop;
+    window::run(id, move |w| {
+        #[cfg(windows)]
+        {
+            use raw_window_handle::RawWindowHandle;
+            if let Ok(handle) = w.window_handle()
+                && let RawWindowHandle::Win32(h) = handle.as_raw()
+            {
+                desktop::apply_layer(h.hwnd.get(), desktop);
+            }
+        }
+        #[cfg(not(windows))]
+        let _ = (w, desktop);
+    })
+    .discard()
+}
+
+fn iced_level(layer: WindowLayer) -> window::Level {
+    match layer {
+        WindowLayer::Desktop => window::Level::AlwaysOnBottom,
+        WindowLayer::Normal => window::Level::Normal,
+        WindowLayer::OnTop => window::Level::AlwaysOnTop,
+    }
 }
 
 fn current_day_period() -> DayPeriod {
@@ -85,11 +143,11 @@ impl App {
         let rgba = renderer.render_rgba(&sim, current_day_period());
         let stage_handle = ImageHandle::from_rgba(NATIVE_W as u32, NATIVE_H as u32, rgba);
 
-        let level_task = if config.always_on_top {
-            window::oldest().map(Message::WindowIdLoaded)
-        } else {
-            Task::none()
-        };
+        // Keep the sign-in entry in step with the setting and with the current
+        // location of the .exe (it may have been reinstalled or moved).
+        let _ = desktop::set_autostart(config.start_with_system);
+        let decorated = config.layer() != WindowLayer::Desktop;
+        let initial_width = initial_placement(&config).1.width;
 
         (
             Self {
@@ -100,11 +158,16 @@ impl App {
                 sim,
                 renderer,
                 stage_handle,
+                icons: Icons::new(),
+                win_width: initial_width,
                 expanded_key: None,
                 copied_tag: None,
                 poll_in_flight: false,
+                window_id: None,
+                decorated,
+                geometry_dirty: false,
             },
-            level_task,
+            window::oldest().map(Message::WindowIdLoaded),
         )
     }
 
@@ -116,6 +179,24 @@ impl App {
         Theme::Dark
     }
 
+    /// Brings the native window in line with the configured layer: title bar,
+    /// z-order level and (on Windows) desktop pinning.
+    fn apply_layer(&mut self, id: window::Id) -> Task<Message> {
+        let layer = self.config.layer();
+        let want_decorations = layer != WindowLayer::Desktop;
+        let decorations = if want_decorations != self.decorated {
+            self.decorated = want_decorations;
+            window::toggle_decorations(id)
+        } else {
+            Task::none()
+        };
+        Task::batch([
+            decorations,
+            window::set_level(id, iced_level(layer)),
+            apply_native_layer(id, layer),
+        ])
+    }
+
     fn refresh_stage(&mut self) {
         let rgba = self.renderer.render_rgba(&self.sim, current_day_period());
         self.stage_handle = ImageHandle::from_rgba(NATIVE_W as u32, NATIVE_H as u32, rgba);
@@ -124,6 +205,12 @@ impl App {
     fn update(&mut self, msg: Message) -> Task<Message> {
         match msg {
             Message::PollTick => {
+                // Save a moved/resized window at most once per poll, not on
+                // every pixel of a drag.
+                if self.geometry_dirty {
+                    self.geometry_dirty = false;
+                    let _ = self.config.save();
+                }
                 if self.poll_in_flight {
                     return Task::none();
                 }
@@ -199,20 +286,77 @@ impl App {
                 let _ = self.config.save();
                 Task::none()
             }
-            Message::ToggleAlwaysOnTop => {
-                self.config.always_on_top = !self.config.always_on_top;
+            Message::SetLayer(layer) => {
+                self.config.set_layer(layer);
                 let _ = self.config.save();
-                window::oldest().map(Message::WindowIdLoaded)
+                match self.window_id {
+                    Some(id) => self.apply_layer(id),
+                    None => Task::none(),
+                }
+            }
+            Message::ToggleAutostart => {
+                self.config.start_with_system = !self.config.start_with_system;
+                let _ = desktop::set_autostart(self.config.start_with_system);
+                let _ = self.config.save();
+                Task::none()
             }
             Message::WindowIdLoaded(Some(id)) => {
-                let lvl = if self.config.always_on_top {
-                    window::Level::AlwaysOnTop
-                } else {
-                    window::Level::Normal
-                };
-                window::set_level(id, lvl)
+                self.window_id = Some(id);
+                self.apply_layer(id)
             }
             Message::WindowIdLoaded(None) => Task::none(),
+            Message::WindowEvent(id, event) => {
+                if Some(id) != self.window_id {
+                    return Task::none();
+                }
+                let geo = self.config.window_geometry.get_or_insert(WindowGeometry {
+                    x: 0.0,
+                    y: 0.0,
+                    width: DEFAULT_SIZE.width,
+                    height: DEFAULT_SIZE.height,
+                });
+                match event {
+                    // A minimized window reports a far off-screen position.
+                    window::Event::Moved(p) if p.x > -10_000.0 && p.y > -10_000.0 => {
+                        geo.x = p.x;
+                        geo.y = p.y;
+                        self.geometry_dirty = true;
+                    }
+                    // Ignore transient tiny sizes Windows reports while the
+                    // window is created or hidden.
+                    window::Event::Resized(s)
+                        if s.width >= 1.0 && s.width < MIN_SIZE.width - 1.0 =>
+                    {
+                        self.win_width = s.width;
+                    }
+                    window::Event::Resized(s)
+                        if s.width >= MIN_SIZE.width - 1.0 && s.height >= MIN_SIZE.height - 1.0 =>
+                    {
+                        self.win_width = s.width;
+                        geo.width = s.width;
+                        geo.height = s.height;
+                        self.geometry_dirty = true;
+                    }
+                    window::Event::CloseRequested => {
+                        let _ = self.config.save();
+                        return iced::exit();
+                    }
+                    _ => {}
+                }
+                Task::none()
+            }
+            Message::DragWindow => match self.window_id {
+                Some(id) => window::drag(id),
+                None => Task::none(),
+            },
+            Message::ResizeWindow => match self.window_id {
+                Some(id) => window::drag_resize(id, window::Direction::SouthEast),
+                None => Task::none(),
+            },
+            Message::CloseApp => {
+                let _ = self.config.save();
+                iced::exit()
+            }
             Message::ToggleHideIdle => {
                 self.config.hide_idle_agents = !self.config.hide_idle_agents;
                 let _ = self.config.save();
@@ -238,47 +382,51 @@ impl App {
             self.config.poll_interval_ms.max(1000),
         ))
         .map(|_| Message::PollTick);
+        let win = window::events().map(|(id, e)| Message::WindowEvent(id, e));
         let visible = filter_visible(&self.snapshot.agents, self.config.hide_idle_agents);
         if self.tab == Tab::Live && !self.config.compact_mode && !visible.is_empty() {
             let anim = iced::time::every(Duration::from_millis(125)).map(|_| Message::AnimTick);
-            Subscription::batch([poll, anim])
+            Subscription::batch([poll, win, anim])
         } else {
-            poll
+            Subscription::batch([poll, win])
         }
     }
 
     fn view(&self) -> Element<'_, Message> {
         let s = i18n::strings(self.lang);
+        let widget = self.config.layer() == WindowLayer::Desktop;
+        let in_settings = self.tab == Tab::Settings;
 
-        // Header
-        let status_pill = self.render_status_pill(&s);
-        let quick_lang_lbl = match self.lang {
-            Lang::En => "EN",
-            Lang::PtBr => "PT",
-        };
-        let next_pref = match self.lang {
-            Lang::En => LanguagePreference::PtBr,
-            Lang::PtBr => LanguagePreference::En,
-        };
-
-        let header = row![
-            text(s.app_title).size(14).color(theme::INK),
-            Space::new().width(Length::Fill),
-            button(text(quick_lang_lbl).size(10))
+        // One slim row: tabs on the left, status, settings and close on the
+        // right. Everything else is room for the studio and the agents.
+        let gear = tooltip(
+            icon_button(
+                &self.icons.gear,
+                in_settings,
+                Message::SetTab(if in_settings {
+                    Tab::Live
+                } else {
+                    Tab::Settings
+                }),
+            ),
+            container(text(s.tab_settings).size(10).color(theme::INK))
                 .padding([3, 7])
-                .style(theme::chip_btn_style(false))
-                .on_press(Message::SetLanguage(next_pref)),
-            status_pill,
-        ]
-        .spacing(6)
-        .align_y(Alignment::Center);
-
-        let nav = row![
+                .style(theme::tooltip_style),
+            tooltip::Position::Bottom,
+        );
+        let mut header = row![
             nav_tab(s.tab_live, self.tab == Tab::Live, Tab::Live),
             nav_tab(s.tab_history, self.tab == Tab::History, Tab::History),
-            nav_tab(s.tab_settings, self.tab == Tab::Settings, Tab::Settings),
+            Space::new().width(Length::Fill),
+            self.render_status_pill(&s),
+            gear,
         ]
-        .spacing(6);
+        .spacing(4)
+        .height(HEADER_H)
+        .align_y(Alignment::Center);
+        if widget {
+            header = header.push(icon_button(&self.icons.close, false, Message::CloseApp));
+        }
 
         let body: Element<'_, Message> = match self.tab {
             Tab::Live => self.view_live(&s),
@@ -286,19 +434,48 @@ impl App {
             Tab::Settings => self.view_settings(&s),
         };
 
-        let content = column![header, nav, scrollable(body).height(Length::Fill)]
-            .spacing(10)
-            .padding(14)
+        // A thin scrollbar in its own gutter, so it never covers buttons.
+        let scroll =
+            scrollable(body)
+                .height(Length::Fill)
+                .direction(scrollable::Direction::Vertical(
+                    scrollable::Scrollbar::new()
+                        .width(3)
+                        .scroller_width(3)
+                        .spacing(4),
+                ));
+        let content = column![header, scroll]
+            .spacing(PAD)
+            .padding(PAD)
             .width(Length::Fill)
             .height(Length::Fill);
 
-        container(content)
+        let shell = container(content)
             .width(Length::Fill)
             .height(Length::Fill)
-            .style(theme::app_shell_style)
-            .into()
+            .style(theme::app_shell_style);
+        if !widget {
+            return shell.into();
+        }
+        // Borderless windows have no resize border: a small corner grip sits
+        // on top of the content instead of taking a row of its own.
+        let grip = mouse_area(text("◢").size(10).color(theme::INK_FAINT))
+            .on_press(Message::ResizeWindow)
+            .interaction(mouse::Interaction::ResizingDiagonallyDown);
+        let layered = stack![
+            shell,
+            container(grip)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .align_x(Alignment::End)
+                .align_y(Alignment::End)
+                .padding([1, 3]),
+        ];
+        // Hold anywhere on the widget and drag to move it. Buttons, rows, the
+        // scrollbar and the resize grip handle their own clicks first, so this
+        // only fires on empty areas, labels and the studio scene.
+        mouse_area(layered).on_press(Message::DragWindow).into()
     }
-
     fn render_status_pill<'a>(&self, s: &i18n::Strings) -> Container<'a, Message> {
         let wait_n = self.snapshot.waiting;
         let work_n = self.snapshot.summary.working;
@@ -327,7 +504,9 @@ impl App {
         };
 
         container(text(lbl).size(11).color(col))
-            .padding([4, 9])
+            .height(HEADER_H)
+            .center_y(HEADER_H)
+            .padding([0, 9])
             .style(theme::pill_style(
                 Color { a: 0.14, ..col },
                 Color { a: 0.35, ..col },
@@ -335,128 +514,116 @@ impl App {
     }
 
     fn view_live<'a>(&'a self, s: &i18n::Strings) -> Element<'a, Message> {
-        let mut col = Column::new().spacing(10).width(Length::Fill);
+        let mut col = Column::new().spacing(PAD).width(Length::Fill);
 
         if !self.config.compact_mode {
+            // The studio fills the width at the largest whole-pixel scale, so
+            // the pixel art stays crisp, inside its own frame.
+            let avail = (self.win_width - 2.0 * PAD - 2.0 * (STAGE_PAD + 1.0)).max(NATIVE_W as f32);
+            let scale = (avail / NATIVE_W as f32).floor().clamp(1.0, 6.0);
             let stage_img = image(self.stage_handle.clone())
-                .width(352)
-                .height(136)
+                .width(NATIVE_W as f32 * scale)
+                .height(NATIVE_H as f32 * scale)
                 .filter_method(FilterMethod::Nearest);
-            let stage_box = container(stage_img)
-                .width(Length::Fill)
-                .center_x(Length::Fill)
-                .padding([2, 0])
-                .style(theme::stage_box_style);
-            col = col.push(stage_box);
+            col = col.push(
+                container(stage_img)
+                    .padding(STAGE_PAD)
+                    .center_x(Length::Fill)
+                    .style(theme::stage_frame_style),
+            );
         }
 
-        let visible: Vec<&'a AgentGroup> = self
+        // Who is working right now, one line each, so they all show without
+        // scrolling. Idle agents are already visible in the studio.
+        let working: Vec<&'a AgentGroup> = self
             .snapshot
             .agents
             .iter()
-            .filter(|a| !self.config.hide_idle_agents || a.state != AgentState::Idle)
-            .take(5)
+            .filter(|a| a.state != AgentState::Idle)
             .collect();
 
-        if visible.is_empty() {
-            col = col.push(self.view_standby(s));
+        // Nobody working: the studio alone. Past sessions live in History.
+        if working.is_empty() {
             return col.into();
         }
 
-        for agent in visible {
-            col = col.push(self.view_agent_card(s, agent));
+        let mut rows = Column::new().spacing(2).width(Length::Fill);
+        for agent in working {
+            if self.expanded_key.as_deref() == Some(agent.key.as_str()) {
+                rows = rows.push(self.view_agent_card(s, agent));
+            } else {
+                rows = rows.push(self.view_agent_row(agent));
+            }
         }
-
-        col.into()
+        // The task list sits in its own card, apart from the studio.
+        col.push(
+            container(rows)
+                .padding(4)
+                .width(Length::Fill)
+                .style(theme::card_style(None, false)),
+        )
+        .into()
     }
 
-    fn view_standby<'a>(&'a self, s: &i18n::Strings) -> Element<'a, Message> {
-        let today_n = self.snapshot.summary.sessions_today;
-        let today_txt = if today_n == 1 {
-            s.sessions_today_one.to_string()
-        } else if today_n > 1 {
-            format!("{today_n} {}", s.sessions_today_many)
+    /// A single line per working agent: state dot, name, current task and
+    /// checklist progress. Clicking it opens the full card.
+    fn view_agent_row<'a>(&'a self, a: &'a AgentGroup) -> Element<'a, Message> {
+        let st_col = i18n::state_color(a.state);
+        let task = if !a.focus.is_empty() {
+            a.focus.clone()
+        } else if !a.task.is_empty() {
+            a.task.clone()
         } else {
-            s.ready_to_start.to_string()
+            a.state.badge(self.lang).to_string()
         };
-
-        let mut inner = column![
-            row![
-                text("●").size(10).color(theme::INK_FAINT),
-                text(s.standby_title).size(12).color(theme::INK),
-                Space::new().width(Length::Fill),
-                text(today_txt).size(11).color(theme::INK_DIM),
-            ]
-            .spacing(7)
-            .align_y(Alignment::Center),
-        ]
-        .spacing(8);
-
-        if !self.snapshot.launchers.is_empty() {
-            let mut chips_row = Row::new().spacing(6);
-            for (idx, l) in self.snapshot.launchers.iter().take(4).enumerate() {
-                let _ = idx;
-                chips_row = chips_row.push(
-                    button(text(l.name.clone()).size(11))
-                        .padding([4, 9])
-                        .style(theme::chip_btn_style(false))
-                        .on_press(Message::LaunchAgent(l.id.clone())),
-                );
-            }
-            inner = inner.push(chips_row);
-
-            if self.snapshot.launchers.len() > 4 {
-                let mut chips_row2 = Row::new().spacing(6);
-                for l in self.snapshot.launchers.iter().skip(4).take(4) {
-                    chips_row2 = chips_row2.push(
-                        button(text(l.name.clone()).size(11))
-                            .padding([4, 9])
-                            .style(theme::chip_btn_style(false))
-                            .on_press(Message::LaunchAgent(l.id.clone())),
-                    );
-                }
-                inner = inner.push(chips_row2);
-            }
-        }
-
-        if let Some(last) = self.snapshot.recent.first() {
-            let tag = "standby_last".to_string();
-            let right_txt = if self.copied_tag.as_deref() == Some("standby_last") {
-                s.copied.to_string()
-            } else {
-                format!("{} · {}", last.agent, last.ago)
-            };
-            let right_col = if self.copied_tag.as_deref() == Some("standby_last") {
-                theme::GREEN_OK
-            } else {
-                theme::INK_FAINT
-            };
-            let row_btn = button(
-                row![
-                    text(last.title.clone()).size(11).color(theme::INK_DIM),
-                    Space::new().width(Length::Fill),
-                    text(right_txt).size(10).color(right_col),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
+        let mut line = row![
+            self.mascot(&a.mascot, 1.0),
+            text(a.name.clone()).size(11).color(theme::INK),
+            text("●").size(8).color(st_col),
+            container(
+                text(task)
+                    .size(11)
+                    .color(if a.state == AgentState::Wait {
+                        theme::WAIT_AMBER
+                    } else {
+                        theme::INK_DIM
+                    })
+                    .wrapping(text::Wrapping::None),
             )
-            .padding([5, 6])
             .width(Length::Fill)
-            .style(theme::row_btn_style());
-
-            let row_btn = if !last.resume_cmd.is_empty() {
-                row_btn.on_press(Message::CopyCmd(last.resume_cmd.clone(), tag))
-            } else {
-                row_btn.on_press(Message::SetTab(Tab::History))
-            };
-            inner = inner.push(row_btn);
+            .clip(true),
+        ]
+        .spacing(6)
+        .align_y(Alignment::Center);
+        if a.steps_total > 0 {
+            line = line.push(
+                text(format!("{}/{}", a.steps_done, a.steps_total))
+                    .size(10)
+                    .color(theme::INK_FAINT),
+            );
         }
-
-        container(inner)
-            .padding(11)
+        button(line)
+            .padding([3, 6])
             .width(Length::Fill)
-            .style(theme::card_style(None, false))
+            .style(theme::row_btn_style())
+            .on_press(Message::ToggleExpand(a.key.clone()))
             .into()
+    }
+
+    /// The agent's mascot at a whole-pixel scale, or an empty slot of the same
+    /// size when the agent has no mascot.
+    fn mascot<'a>(&self, id: &str, scale: f32) -> Element<'a, Message> {
+        match self.icons.mascots.get(id) {
+            Some((handle, w, h)) => container(
+                image(handle.clone())
+                    .width(w * scale)
+                    .height(h * scale)
+                    .filter_method(FilterMethod::Nearest),
+            )
+            .center_x(16.0 * scale)
+            .into(),
+            None => Space::new().width(16.0 * scale).into(),
+        }
     }
 
     fn view_agent_card<'a>(&'a self, s: &i18n::Strings, a: &'a AgentGroup) -> Element<'a, Message> {
@@ -719,6 +886,7 @@ impl App {
             }
 
             let inner = row![
+                self.mascot(&item.mascot, 2.0),
                 column![
                     text(item.title.clone()).size(12).color(theme::INK),
                     text(sub_parts.join(" · ")).size(10).color(theme::INK_DIM),
@@ -794,20 +962,39 @@ impl App {
             .spacing(5),
         );
 
+        let layer = self.config.layer();
+        let layer_chip = |label: &'a str, value: WindowLayer| {
+            button(text(label).size(11))
+                .padding([4, 8])
+                .style(theme::chip_btn_style(layer == value))
+                .on_press(Message::SetLayer(value))
+        };
         let top_row = setting_row(
-            s.always_on_top,
-            button(
-                text(if self.config.always_on_top {
-                    s.on
-                } else {
-                    s.off
-                })
-                .size(11),
-            )
-            .padding([4, 10])
-            .style(theme::chip_btn_style(self.config.always_on_top))
-            .on_press(Message::ToggleAlwaysOnTop),
+            s.window_layer,
+            row![
+                layer_chip(s.layer_desktop, WindowLayer::Desktop),
+                layer_chip(s.layer_normal, WindowLayer::Normal),
+                layer_chip(s.layer_top, WindowLayer::OnTop),
+            ]
+            .spacing(5),
         );
+
+        let autostart_row: Option<Element<'a, Message>> = cfg!(windows).then(|| {
+            setting_row(
+                s.start_with_system,
+                button(
+                    text(if self.config.start_with_system {
+                        s.on
+                    } else {
+                        s.off
+                    })
+                    .size(11),
+                )
+                .padding([4, 10])
+                .style(theme::chip_btn_style(self.config.start_with_system))
+                .on_press(Message::ToggleAutostart),
+            )
+        });
 
         let idle_row = setting_row(
             s.hide_idle,
@@ -833,26 +1020,139 @@ impl App {
                 .on_press(Message::CyclePollInterval),
         );
 
-        let cfg_path = agent_core::config_path().to_string_lossy().into_owned();
-        column![
-            lang_row,
-            mode_row,
-            top_row,
-            idle_row,
-            poll_row,
-            text(format!("{}: {cfg_path}", s.config_saved_at))
-                .size(10)
-                .color(theme::INK_FAINT),
-        ]
-        .spacing(8)
-        .width(Length::Fill)
-        .into()
+        let mut col = column![lang_row, mode_row, top_row]
+            .spacing(8)
+            .width(Length::Fill);
+        if let Some(r) = autostart_row {
+            col = col.push(r);
+        }
+        if layer == WindowLayer::Desktop {
+            col = col.push(text(s.widget_hint).size(10).color(theme::INK_DIM));
+        }
+        col.push(idle_row).push(poll_row).into()
     }
 }
 
+/// Pixel-art icons for the header buttons, drawn at their native size so they
+/// sit exactly in the middle of their square buttons.
+struct Icons {
+    gear: [ImageHandle; 2],
+    close: [ImageHandle; 2],
+    /// Each agent's mascot, cropped to its pixels: (image, width, height).
+    mascots: std::collections::HashMap<String, (ImageHandle, f32, f32)>,
+}
+
+/// Crops a mascot's first idle frame to its visible pixels.
+fn mascot_portrait(frame: &[[u8; 4]]) -> (ImageHandle, f32, f32) {
+    use agent_studio::sprites::{CELL_H, CELL_W};
+    let (mut x0, mut y0, mut x1, mut y1) = (CELL_W, CELL_H, 0, 0);
+    for y in 0..CELL_H {
+        for x in 0..CELL_W {
+            if frame[y * CELL_W + x][3] > 0 {
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x + 1);
+                y1 = y1.max(y + 1);
+            }
+        }
+    }
+    if x1 <= x0 || y1 <= y0 {
+        (x0, y0, x1, y1) = (0, 0, CELL_W, CELL_H);
+    }
+    let mut rgba = Vec::with_capacity((x1 - x0) * (y1 - y0) * 4);
+    for y in y0..y1 {
+        for x in x0..x1 {
+            rgba.extend_from_slice(&frame[y * CELL_W + x]);
+        }
+    }
+    let (w, h) = (x1 - x0, y1 - y0);
+    (
+        ImageHandle::from_rgba(w as u32, h as u32, rgba),
+        w as f32,
+        h as f32,
+    )
+}
+
+impl Icons {
+    fn new() -> Self {
+        // 11 x 11 sliders: three tracks with a knob each, the usual sign
+        // for "adjust".
+        const GEAR: [&str; 11] = [
+            "..###......",
+            "###########",
+            "..###......",
+            "...........",
+            "......###..",
+            "###########",
+            "......###..",
+            "...........",
+            "....###....",
+            "###########",
+            "....###....",
+        ];
+        // 11 x 11 close cross, two pixels thick.
+        const CLOSE: [&str; 11] = [
+            "...........",
+            "...........",
+            "..##...##..",
+            "..###.###..",
+            "...#####...",
+            "....###....",
+            "...#####...",
+            "..###.###..",
+            "..##...##..",
+            "...........",
+            "...........",
+        ];
+        let paint = |rows: &[&str; 11], c: Color| {
+            let mut rgba = Vec::with_capacity(11 * 11 * 4);
+            for r in rows {
+                for ch in r.chars() {
+                    let a = if ch == '#' { 255 } else { 0 };
+                    rgba.extend_from_slice(&[
+                        (c.r * 255.0) as u8,
+                        (c.g * 255.0) as u8,
+                        (c.b * 255.0) as u8,
+                        a,
+                    ]);
+                }
+            }
+            ImageHandle::from_rgba(11, 11, rgba)
+        };
+        let mascots = agent_studio::sprites::build_library()
+            .into_iter()
+            .filter_map(|(id, sprites)| {
+                let frame = sprites.idle.first()?;
+                Some((id.to_string(), mascot_portrait(&frame[..])))
+            })
+            .collect();
+        Self {
+            gear: [paint(&GEAR, theme::INK_DIM), paint(&GEAR, theme::ACCENT)],
+            close: [paint(&CLOSE, theme::INK_DIM), paint(&CLOSE, theme::INK)],
+            mascots,
+        }
+    }
+}
+
+/// A square header button with a centered pixel icon.
+fn icon_button<'a>(icon: &[ImageHandle; 2], active: bool, msg: Message) -> Element<'a, Message> {
+    let img = image(icon[usize::from(active)].clone())
+        .width(11)
+        .height(11)
+        .filter_method(FilterMethod::Nearest);
+    button(container(img).center(Length::Fill))
+        .width(HEADER_H)
+        .height(HEADER_H)
+        .padding(0)
+        .style(theme::chip_btn_style(active))
+        .on_press(msg)
+        .into()
+}
+
 fn nav_tab<'a>(label: &'a str, active: bool, target: Tab) -> Element<'a, Message> {
-    button(text(label).size(11))
-        .padding([4, 10])
+    button(container(text(label).size(11)).center_y(Length::Fill))
+        .height(HEADER_H)
+        .padding([0, 10])
         .style(theme::chip_btn_style(active))
         .on_press(Message::SetTab(target))
         .into()
@@ -964,7 +1264,7 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         &out_dir.join("demo_idle_interactions.png"),
     )?;
 
-    // 3. Clean idle showcase frame with generous spacing (Coffee, RugLeft, RugCenter, RugRight, Plant)
+    // 3. Explicit signature-action & anchor verification frame (all 5 agents with distinct animations!)
     let mut sim_anchors = StudioSim::new();
     let anchors_agents = vec![
         make_demo_group("claude", AgentState::Idle),
@@ -978,20 +1278,24 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         (0, agent_studio::SpotId::Coffee, agent_studio::IdleAct::Sip),
         (
             1,
-            agent_studio::SpotId::RugLeft,
-            agent_studio::IdleAct::Stroll,
+            agent_studio::SpotId::CenterAir,
+            agent_studio::IdleAct::Hover,
         ),
         (
             2,
-            agent_studio::SpotId::RugCenter,
-            agent_studio::IdleAct::Stretch,
+            agent_studio::SpotId::Desk(2),
+            agent_studio::IdleAct::Compile,
         ),
         (
             3,
-            agent_studio::SpotId::RugRight,
-            agent_studio::IdleAct::Stroll,
+            agent_studio::SpotId::LoungeRight,
+            agent_studio::IdleAct::LaserScan,
         ),
-        (4, agent_studio::SpotId::Plant, agent_studio::IdleAct::Water),
+        (
+            4,
+            agent_studio::SpotId::Desk(4),
+            agent_studio::IdleAct::Cheer,
+        ),
     ];
     for (idx, spot, act_kind) in anchor_targets {
         if let Some(ref mut actor) = sim_anchors.actors[idx] {
@@ -1143,8 +1447,41 @@ fn export_app_icons(out_dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Initial window placement: the saved geometry when it is still on a
+/// connected monitor, otherwise the top-right corner of the main screen.
+fn initial_placement(config: &AppConfig) -> (window::Position, Size) {
+    if let Some(g) = config.window_geometry {
+        let size = Size::new(g.width.max(MIN_SIZE.width), g.height.max(MIN_SIZE.height));
+        // Keep the whole widget visible, even if the saved spot is now partly
+        // under the taskbar or the screen layout changed.
+        if let Some((x, y)) = desktop::fit_on_screen(g.x, g.y, size.width, size.height) {
+            return (window::Position::Specific(Point::new(x, y)), size);
+        }
+        return (window::Position::Default, size);
+    }
+    let position = if config.layer() == WindowLayer::Desktop {
+        window::Position::SpecificWith(|win, screen| {
+            Point::new((screen.width - win.width - 32.0).max(0.0), 32.0)
+        })
+    } else {
+        window::Position::Default
+    };
+    (position, DEFAULT_SIZE)
+}
+
+fn app_icon() -> Option<window::Icon> {
+    window::icon::from_file_data(
+        include_bytes!("../../../assets/icons/icon_256.png"),
+        Some(::image::ImageFormat::Png),
+    )
+    .ok()
+}
+
 fn main() -> iced::Result {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if !args.is_empty() {
+        desktop::attach_parent_console();
+    }
     if let Some(pos) = args.iter().position(|a| a == "--export-gif-frames") {
         let dir = args
             .get(pos + 1)
@@ -1182,14 +1519,38 @@ fn main() -> iced::Result {
         return Ok(());
     }
 
+    // Opening AgentStudio again (Start menu, desktop shortcut, sign-in entry)
+    // must not stack a second widget on the desktop.
+    if desktop::already_running() {
+        desktop::show_existing_instance();
+        return Ok(());
+    }
+
+    let config = AppConfig::load();
+    let (position, size) = initial_placement(&config);
+    let widget = config.layer() == WindowLayer::Desktop;
+
     iced::application(App::boot, App::update, App::view)
         .title(App::title)
         .theme(App::theme)
         .subscription(App::subscription)
         .window(window::Settings {
-            size: Size::new(392.0, 480.0),
-            min_size: Some(Size::new(360.0, 260.0)),
+            size,
+            position,
+            min_size: Some(MIN_SIZE),
             resizable: true,
+            decorations: !widget,
+            level: iced_level(config.layer()),
+            icon: app_icon(),
+            // Save the window geometry before closing (Alt+F4, close button).
+            exit_on_close_request: false,
+            #[cfg(windows)]
+            platform_specific: window::settings::PlatformSpecific {
+                skip_taskbar: widget,
+                undecorated_shadow: true,
+                corner_preference: window::settings::platform::CornerPreference::Round,
+                ..Default::default()
+            },
             ..Default::default()
         })
         .run()
