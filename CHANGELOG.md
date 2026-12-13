@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-13
+
+### Fixed
+- **Start with Windows:** the widget now opens a few seconds after sign-in. It used the `Run` registry key, which Explorer processes one entry at a time with up to about 30 seconds per entry, so with a few other startup apps it appeared minutes later (2 min 43 s on the test machine) and looked like it had not started. AgentStudio now registers a per-user Task Scheduler logon task (3 s delay, normal priority, also on battery, no time limit) and removes the old `Run` entry. The `Run` entry is kept only as a fallback when the task cannot be created.
+- **Uninstall:** the uninstaller also removes the sign-in task.
+
 ## [0.1.1] - 2026-12-13
 
 ### Changed

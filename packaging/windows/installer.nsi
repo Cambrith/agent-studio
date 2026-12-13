@@ -639,6 +639,9 @@ Section Uninstall
 
   ; AgentStudio: remove the "Start with Windows" entry the app writes for itself.
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${PRODUCTNAME}"
+  ; AgentStudio: and the sign-in task (Task Scheduler) that starts the widget.
+  nsExec::Exec 'schtasks.exe /Delete /TN "${PRODUCTNAME}" /F'
+  Pop $0
 
   ; Delete app data
   {{#if appdata_paths}}

@@ -120,7 +120,7 @@ Quando o instalador terminar, deixe marcada a opção **Run AgentStudio** e cliq
 - **Ajustes:** clique no ícone de ajustes (três controles deslizantes) no canto superior direito; clique de novo para voltar. Os ajustes são salvos automaticamente.
 - **Idioma:** em **Ajustes > Idioma**, escolha **English** ou **Português (BR)**. **Auto** segue o idioma de exibição do Windows. Esses são os dois idiomas suportados por enquanto.
 - **Fechar:** clique no `×` no canto superior direito. Para abrir de novo, use o menu Iniciar ou o atalho da área de trabalho. Abrir com ele já aberto não cria uma segunda cópia.
-- **Inicia com o Windows:** ligado por padrão, então o widget volta depois de reiniciar o PC. Desligue em **Ajustes > Iniciar com o Windows**.
+- **Inicia com o Windows:** ligado por padrão, então o widget volta poucos segundos depois que você entra no Windows, no mesmo lugar e com o mesmo tamanho em que ficou. O AgentStudio registra uma tarefa de logon no Agendador de Tarefas (por usuário, sem precisar de administrador), então não espera na fila dos outros aplicativos de inicialização. Desligue em **Ajustes > Iniciar com o Windows**.
 - **Prefere uma janela comum?** Em **Ajustes > Janela**, escolha **Normal** (com barra de título e botão na barra de tarefas) ou **Sempre no topo**.
 - **Desinstalar:** **Configurações > Aplicativos > Aplicativos instalados > AgentStudio > Desinstalar**. O desinstalador fecha o widget, remove a entrada de inicialização e oferece apagar suas configurações (`%APPDATA%\agent-studio`).
 

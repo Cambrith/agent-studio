@@ -145,7 +145,11 @@ impl App {
 
         // Keep the sign-in entry in step with the setting and with the current
         // location of the .exe (it may have been reinstalled or moved).
-        let _ = desktop::set_autostart(config.start_with_system);
+        // Runs schtasks.exe, so keep it off the UI thread.
+        let autostart = config.start_with_system;
+        std::thread::spawn(move || {
+            let _ = desktop::set_autostart(autostart);
+        });
         let decorated = config.layer() != WindowLayer::Desktop;
         let initial_width = initial_placement(&config).1.width;
 
@@ -296,7 +300,10 @@ impl App {
             }
             Message::ToggleAutostart => {
                 self.config.start_with_system = !self.config.start_with_system;
-                let _ = desktop::set_autostart(self.config.start_with_system);
+                let autostart = self.config.start_with_system;
+                std::thread::spawn(move || {
+                    let _ = desktop::set_autostart(autostart);
+                });
                 let _ = self.config.save();
                 Task::none()
             }
