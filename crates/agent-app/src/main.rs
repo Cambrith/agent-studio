@@ -964,7 +964,7 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         &out_dir.join("demo_idle_interactions.png"),
     )?;
 
-    // 3. Explicit signature-action & anchor verification frame (all 5 agents with distinct animations!)
+    // 3. Clean idle showcase frame with generous spacing (Coffee, RugLeft, RugCenter, RugRight, Plant)
     let mut sim_anchors = StudioSim::new();
     let anchors_agents = vec![
         make_demo_group("claude", AgentState::Idle),
@@ -978,24 +978,20 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         (0, agent_studio::SpotId::Coffee, agent_studio::IdleAct::Sip),
         (
             1,
-            agent_studio::SpotId::CenterAir,
-            agent_studio::IdleAct::Hover,
+            agent_studio::SpotId::RugLeft,
+            agent_studio::IdleAct::Stroll,
         ),
         (
             2,
-            agent_studio::SpotId::Desk(2),
-            agent_studio::IdleAct::Compile,
+            agent_studio::SpotId::RugCenter,
+            agent_studio::IdleAct::Stretch,
         ),
         (
             3,
-            agent_studio::SpotId::LoungeRight,
-            agent_studio::IdleAct::LaserScan,
+            agent_studio::SpotId::RugRight,
+            agent_studio::IdleAct::Stroll,
         ),
-        (
-            4,
-            agent_studio::SpotId::Desk(4),
-            agent_studio::IdleAct::Cheer,
-        ),
+        (4, agent_studio::SpotId::Plant, agent_studio::IdleAct::Water),
     ];
     for (idx, spot, act_kind) in anchor_targets {
         if let Some(ref mut actor) = sim_anchors.actors[idx] {

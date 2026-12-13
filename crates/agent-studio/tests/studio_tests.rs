@@ -168,22 +168,32 @@ fn each_official_agent_uses_distinct_signature_actions_and_never_repeats_identic
 
     for _ in 0..900 {
         sim.step();
-        for d in 0..5 {
-            if let Some(ref a) = sim.actors[d]
+        let mut occupied_non_desk = Vec::new();
+        for (d, slot) in sim.actors.iter().enumerate() {
+            if let Some(a) = slot
                 && !a.moving
                 && a.act != IdleAct::None
-                && prev[d] != Some(a.act)
             {
-                if let Some(last) = seen[d].last().copied() {
-                    assert_ne!(
-                        last, a.act,
-                        "agent at desk {d} repeated {:?} back-to-back",
-                        a.act
+                if !a.at_desk() {
+                    let key = (a.pos_x.round() as i32, a.foot_y.round() as i32);
+                    assert!(
+                        !occupied_non_desk.contains(&key),
+                        "two agents collided at spot {key:?}"
                     );
+                    occupied_non_desk.push(key);
                 }
-                seen[d].push(a.act);
-                prev[d] = Some(a.act);
-            } else if sim.actors[d].as_ref().is_some_and(|a| a.moving) {
+                if prev[d] != Some(a.act) {
+                    if let Some(last) = seen[d].last().copied() {
+                        assert_ne!(
+                            last, a.act,
+                            "agent at desk {d} repeated {:?} back-to-back",
+                            a.act
+                        );
+                    }
+                    seen[d].push(a.act);
+                    prev[d] = Some(a.act);
+                }
+            } else if slot.as_ref().is_some_and(|a| a.moving) {
                 prev[d] = None;
             }
         }
@@ -192,36 +202,36 @@ fn each_official_agent_uses_distinct_signature_actions_and_never_repeats_identic
     assert!(
         seen[0]
             .iter()
-            .any(|act| matches!(act, IdleAct::Sketch | IdleAct::Ponder | IdleAct::Sip)),
-        "claude signature act missing: {:?}",
+            .any(|act| matches!(act, IdleAct::Sketch | IdleAct::Sip)),
+        "claude routine missing: {:?}",
         seen[0]
     );
     assert!(
         seen[1]
             .iter()
-            .any(|act| matches!(act, IdleAct::Hover | IdleAct::Orbit | IdleAct::Stargaze)),
-        "antigravity signature act missing: {:?}",
+            .any(|act| matches!(act, IdleAct::Look | IdleAct::Water | IdleAct::Stroll)),
+        "antigravity routine missing: {:?}",
         seen[1]
     );
     assert!(
         seen[2]
             .iter()
-            .any(|act| matches!(act, IdleAct::Compile | IdleAct::ScanShelf | IdleAct::Nap)),
-        "codex signature act missing: {:?}",
+            .any(|act| matches!(act, IdleAct::Nap | IdleAct::Stretch)),
+        "codex routine missing: {:?}",
         seen[2]
     );
     assert!(
         seen[3]
             .iter()
-            .any(|act| matches!(act, IdleAct::LaserScan | IdleAct::DashPace)),
-        "cursor signature act missing: {:?}",
+            .any(|act| matches!(act, IdleAct::Stroll | IdleAct::Read | IdleAct::Sip)),
+        "cursor routine missing: {:?}",
         seen[3]
     );
     assert!(
         seen[4]
             .iter()
-            .any(|act| matches!(act, IdleAct::RadarPing | IdleAct::Cheer | IdleAct::Dance)),
-        "copilot signature act missing: {:?}",
+            .any(|act| matches!(act, IdleAct::Water | IdleAct::Stretch)),
+        "copilot routine missing: {:?}",
         seen[4]
     );
 }
@@ -231,24 +241,14 @@ fn all_idle_acts_render_safely_on_all_five_desks() {
     let all_acts = [
         IdleAct::None,
         IdleAct::Sit,
+        IdleAct::Sketch,
         IdleAct::Sip,
         IdleAct::Read,
         IdleAct::Water,
         IdleAct::Look,
-        IdleAct::Stretch,
         IdleAct::Nap,
-        IdleAct::Dance,
-        IdleAct::Sketch,
-        IdleAct::Ponder,
-        IdleAct::Hover,
-        IdleAct::Stargaze,
-        IdleAct::Orbit,
-        IdleAct::Compile,
-        IdleAct::ScanShelf,
-        IdleAct::LaserScan,
-        IdleAct::DashPace,
-        IdleAct::RadarPing,
-        IdleAct::Cheer,
+        IdleAct::Stretch,
+        IdleAct::Stroll,
     ];
     let renderer = StudioRenderer::new();
     let mut sim = StudioSim::new();

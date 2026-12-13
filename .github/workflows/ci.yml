@@ -45,3 +45,17 @@ jobs:
 
       - name: Build release binaries
         run: cargo build --release --workspace
+
+      - name: Smoke-test release binaries (Unix)
+        if: matrix.os != 'windows-latest'
+        run: |
+          ./target/release/agent-core-cli --lang en > /dev/null
+          ./target/release/agent-studio --snapshot-demo /tmp/ci-shots
+
+      - name: Smoke-test release binaries (Windows)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          .\target\release\agent-core-cli.exe --lang en | Out-Null
+          .\target\release\agent-studio.exe --snapshot-demo "$env:TEMP\ci-shots"
+          if (!(Test-Path "$env:TEMP\ci-shots\demo_working_waiting.png")) { throw "Missing snapshot output" }

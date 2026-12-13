@@ -1,4 +1,4 @@
-# Design System — AgentStudio
+# Design System: AgentStudio
 
 ## Visual Direction
 Compact, quiet desktop telemetry companion paired with an integer-scaled 16-bit pixel-art studio. No generic neon gradients, no frosted-glass clutter, no decorative badges without real signal.

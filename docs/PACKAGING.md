@@ -6,7 +6,7 @@ This document summarizes the recommended strategy for distributing **Agent Studi
 
 Unlike Electron or Tauri apps, `agent-studio` does **not** bundle Chromium or require `webkit2gtk-4.1` on Linux:
 - **Linux:** Only `libxkbcommon` and `wayland-client` (or X11) are needed at runtime. No hour-long WebKit compilation on Gentoo, no DMA-BUF/NVIDIA WebView crashes on Wayland.
-- **Windows & macOS:** Single self-contained binary (~8–12 MB stripped), with bundled SQLite (`rusqlite` `bundled` feature).
+- **Windows & macOS:** Single self-contained binary (~8 to 12 MB stripped), with bundled SQLite (`rusqlite` `bundled` feature).
 
 ## Release Pipeline (`.github/workflows/release.yml`)
 

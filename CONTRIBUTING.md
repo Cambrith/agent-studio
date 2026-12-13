@@ -14,7 +14,7 @@ Thank you for your interest in contributing! This repository is intentionally mo
 2. Follow the **zero-false-positive rule**:
    - Never infer active work from CPU spikes of background daemons or Electron apps.
    - Use structured turn state (`task_started` / `task_complete`, active locks, JSONL event markers).
-   - When `Idle`, return a clean ready state — **never** display a past conversation title as the active task.
+   - When `Idle`, return a clean ready state: **never** display a past conversation title as the active task.
 3. Add a unit test in `crates/agent-core/tests/detector_tests.rs` with fixture files.
 
 ## Adding or Refining a Pixel-Art Mascot

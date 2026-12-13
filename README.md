@@ -4,20 +4,23 @@
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-**Lightweight, cross-platform desktop widget and 16-bit pixel-art studio that monitors local AI coding agents deterministically — zero false positives.**
+**Lightweight, cross-platform desktop widget and 16-bit pixel-art studio that monitors local AI coding agents deterministically, with zero false positives.**
 
 [![CI](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20BSD-slate.svg)](#prerequisites--installation)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20BSD-slate.svg)](#installation-guide)
 [![Rust](https://img.shields.io/badge/Rust-1.88%2B-orange.svg)](https://www.rust-lang.org/)
 
-[Quickstart](#prerequisites--installation) · [Agent Lineup](#meet-the-5-agents) · [Visual Tour](#visual-tour) · [Architecture](#architecture--engineering-highlights) · [CLI Telemetry](#cli-telemetry-mode-agent-core-cli)
+[Install Guide](#installation-guide) · [The 5 Agents](#meet-the-5-agents) · [Visual Tour](#visual-tour) · [Architecture](#architecture--engineering-highlights) · [CLI Mode](#cli-telemetry-mode-agent-core-cli)
 
 <br />
 
-![AgentStudio pixel-art studio demo](assets/demo-studio.gif)
+![AgentStudio live pixel-art studio demo](assets/demo-studio.gif)
 
-<sub>🎬 <a href="assets/demo-studio.mp4"><strong>Watch HD MP4 Demo (1056×416)</strong></a> · Real native engine output at exact integer pixel scale</sub>
+<p>
+  <a href="assets/demo-studio.mp4"><strong>Watch HD MP4 Video (1056x416)</strong></a>
+  · Rendered directly from the Rust engine at exact integer pixel scale
+</p>
 
 </div>
 
@@ -25,55 +28,190 @@
 
 ## Why AgentStudio?
 
-Most "AI activity monitors" guess whether an agent is working by polling CPU usage spikes or scraping Electron window titles — causing constant **false positives** whenever a background language server indexes files or an idle window stays open.
+Many "AI activity monitors" guess whether an agent is working by polling CPU spikes or reading Electron window titles. That creates constant **false positives** whenever a background language server indexes files or an idle chat window remains open.
 
-| Problem in Typical Monitors | How **AgentStudio** Solves It |
+| Common Problem in Naive Monitors | How **AgentStudio** Fixes It |
 |---|---|
-| **False positives** on Electron CPU spikes or OS threads | Reads real deterministic turn markers (`JSONL` tailing, `SQLite` WAL reads, `fs4` presence locks) and filters kernel/OS worker threads |
-| **Stale task titles** leaked while the agent is idle | Strictly resets idle agents to `Ready · waiting for prompt`; historical conversations stay isolated in the **History** tab |
-| **Repetitive robotic animations** | Each agent owns custom spritesheet frames, distinct locomotion styles (`Trot`, `ZeroG`, `Float`, `Dash`, `Bounce`), exclusive floor props, and non-repeating weighted routines |
-| **Heavy webview/Node overhead** | Single pure-Rust workspace (`agent-core` + `agent-studio` + `iced 0.14`) compiled natively for Linux, macOS, Windows, and BSD |
+| **False positives** from Electron spikes or OS threads | Reads real turn signals (`JSONL` tailing, `SQLite` WAL reads, `fs4` locks) and filters OS worker threads |
+| **Old task titles stuck on screen** while idle | Strictly resets idle agents to `Ready · waiting for prompt`, keeping past sessions in the **History** tab |
+| **Agents colliding or acting identically** | Gives each agent a fixed desk, custom pixel-art animations, and exclusive non-repeating routines |
+| **Heavy browser/Electron memory usage** | Compiles as a pure-Rust workspace (`agent-core`, `agent-studio`, `iced 0.14`) across Windows, macOS, Linux, and BSD |
 
 ---
 
 ## Meet the 5 Agents
 
-Every approved coding agent has a **reserved fixed desk** from left to right and a distinct pixel-art personality:
+Each approved coding agent occupies a **reserved fixed desk** (left to right) and follows a calm, clean studio routine with exclusive station locks so sprites never stack on top of each other:
 
-![AgentStudio 5 Reserved Desks & Mascots](assets/cast-gallery.png)
-
-| Desk | Agent | Deterministic Signal Used | Locomotion & Signature Animations |
-|---|---|---|---|
-| **1 (Left)** | **Claude** *(Code & Desktop)* | `~/.claude/sessions/<pid>.json` + `.jsonl` turn logs | **Trot (4-paw):** sketches on a terracotta notepad (`Sketch`), paces thoughtfully on the rug (`Ponder`), sips espresso (`Sip`), reads (`Read`) |
-| **2** | **Antigravity** | `conversation_summaries.db` (SQLite) + presence locks + transcripts | **Zero-G Float:** cyan thruster glow, levitates with floor propulsion ring (`Hover`), orbits particles (`Orbit`), stargazes (`Stargaze`), waters plant (`Water`) |
-| **3** | **Codex** *(CLI / App / Extension)* | `~/.codex/sessions` rollouts + `state_5.sqlite` | **Float (CRT):** live blinking cursor, Matrix emerald code droplets (`Compile`), green bookshelf laser scan (`ScanShelf`), screensaver nap (`Nap`) |
-| **4** | **Cursor** *(App & Agent CLI)* | Process tree (`cursor`, `cursor-agent`, `agent`) + `agent-transcripts/*.jsonl` + `chats/*/meta.json` | **Hyper-Dash:** silver motion afterimages, fast side-dashes (`DashPace`), wireframe target laser scan (`LaserScan`), prism specular glint |
-| **5 (Right)** | **GitHub Copilot** *(Desktop & CLI)* | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | **Monochrome Bounce:** aviator goggles shimmer, sonar visor sweeps (`RadarPing`), upbeat cheer (`Cheer`), pixel music dance (`Dance`) |
-| — | **Custom Agents** *(optional)* | User rules in `config.toml` | Custom OS process matchers + Unix socket JSON state telemetry |
+| Mascot | Desk | Agent | Signal Detected | Calm Idle Routine |
+|---|---|---|---|---|
+| <img src="assets/mascots/claude.png" width="38" alt="Claude pixel mascot" /> | **Desk 1** | **Claude** *(Code & Desktop)* | `~/.claude/sessions/<pid>.json` + `.jsonl` | Sketches at desk (`Sketch`), sips coffee (`Sip`), reads bookshelf (`Read`), gazes out window (`Look`) |
+| <img src="assets/mascots/antigravity.png" width="38" alt="Antigravity pixel mascot" /> | **Desk 2** | **Antigravity** | `conversation_summaries.db` + presence locks + transcripts | Looks out window (`Look`), waters plant (`Water`), strolls left rug (`Stroll`), reads bookshelf (`Read`) |
+| <img src="assets/mascots/codex.png" width="38" alt="Codex pixel mascot" /> | **Desk 3** | **Codex** *(CLI / App / Ext)* | `~/.codex/sessions` rollouts + `state_5.sqlite` | Relaxes at desk (`Nap`, `Sit`), stretches at center rug (`Stretch`), reads manuals (`Read`) |
+| <img src="assets/mascots/cursor.png" width="38" alt="Cursor pixel mascot" /> | **Desk 4** | **Cursor** *(App & Agent CLI)* | Process tree (`cursor`, `cursor-agent`, `agent`) + transcripts | Strolls right rug (`Stroll`), sips coffee (`Sip`), reads bookshelf (`Read`), stretches center (`Stretch`) |
+| <img src="assets/mascots/copilot.png" width="38" alt="GitHub Copilot pixel mascot" /> | **Desk 5** | **GitHub Copilot** *(Desktop & CLI)* | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | Monochrome aviator palette matched to the official logo; waters plant (`Water`), stretches, sips coffee (`Sip`) |
 
 ---
 
 ## Visual Tour
 
-### Active States vs. Organic Idle Routines
+### Active Coding Telemetry vs. Calm Idle Routines
 
-![Active turn telemetry and signature idle animations](assets/showcase-states.png)
+| Active Turn Telemetry | Calm Non-Overlapping Idle Stations |
+|---|---|
+| ![Active agent desks in AgentStudio](assets/studio-active.png) | ![Idle stations with clean sprite spacing](assets/studio-idle.png) |
 
-### Non-Repeating Choreography in Motion
+### Organic Studio Choreography (Animated GIF)
 
-![Organic non-repeating idle choreography across all 5 desks](assets/demo-idle-routines.gif)
+![Clean idle studio routines without sprite overlap](assets/demo-idle-routines.gif)
 
-<sub>Each actor runs an independent per-agent `xorshift64` weighted selector (`sim.rs`) with anti-repeat memory, randomized durations, dual-lane corridor pathing (`y=54` / `y=59`), and exclusive spot locks (`Coffee`, `Window`, `Shelf`, `Plant`) plus `>= 16 px` floor spacing so sprites never overlap.</sub>
+Each actor uses an independent weighted selector (`xorshift64` in `sim.rs`) with anti-repeat memory, dual-lane corridor walking (`y=54` leftward, `y=59` rightward), exclusive locks on all 7 shared floor stations (`Coffee`, `Window`, `Shelf`, `Plant`, `RugLeft`, `RugCenter`, `RugRight`), and minimum `16 px` spacing so characters never walk into each other.
 
-### Automatic Time-of-Day Studio Lighting
+### Automatic Time-of-Day Lighting
 
-![Morning, Afternoon, Dusk, and Night window lighting synced to local OS time](assets/showcase-daycycle.png)
+The studio window updates automatically according to your system clock (`06:00-11:59`, `12:00-16:59`, `17:00-19:59`, `20:00-05:59`):
+
+| Morning (`06:00-11:59`) | Afternoon (`12:00-16:59`) | Dusk (`17:00-19:59`) | Night (`20:00-05:59`) |
+|---|---|---|---|
+| ![Morning sky window](assets/day-morning.png) | ![Afternoon sky window](assets/day-afternoon.png) | ![Dusk sunset window](assets/day-dusk.png) | ![Night moon and stars window](assets/day-night.png) |
+
+---
+
+## Installation Guide
+
+Pick your operating system below. **Windows comes first** for everyday desktop users, followed by macOS and Linux distributions.
+
+### Option 1: Windows 10 / 11 (Step-by-Step)
+
+1. **Install Git for Windows:** Download and run the installer from [git-scm.com/download/win](https://git-scm.com/download/win) (keep default options).
+2. **Install Microsoft C++ Build Tools:** Open **PowerShell** and run:
+   ```powershell
+   winget install Microsoft.VisualStudio.2022.BuildTools
+   ```
+   When the Visual Studio Installer window opens, check **"Desktop development with C++"** and finish installing.
+3. **Install Rust (1.88 or newer):** Download [rustup-init.exe](https://win.rustup.rs/x86_64), run it, press `Enter` for default installation, then close and reopen **PowerShell**.
+4. **Download, compile, and launch AgentStudio:**
+   ```powershell
+   git clone https://github.com/Cambrith/agent-studio.git
+   cd agent-studio
+   cargo build --release --workspace
+   .\target\release\agent-studio.exe
+   ```
+5. *(Optional)* **Install globally so you can launch `agent-studio` from anywhere:**
+   ```powershell
+   cargo install --path crates\agent-app
+   cargo install --path crates\agent-core
+   ```
+
+> **Prebuilt Installers:** Tagged releases (`v*`) also generate `.msi` and `.exe` Windows installers automatically on the GitHub **Releases** page via [`.github/workflows/release.yml`](.github/workflows/release.yml).
+
+---
+
+### Option 2: macOS (Apple Silicon & Intel)
+
+1. **Install Apple Command Line Tools and Rust:**
+   ```bash
+   xcode-select --install
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   source "$HOME/.cargo/env"
+   ```
+2. **Clone, build, and run:**
+   ```bash
+   git clone https://github.com/Cambrith/agent-studio.git
+   cd agent-studio
+   cargo build --release --workspace
+   ./target/release/agent-studio
+   ```
+3. *(Optional)* Homebrew Cask recipe included at [`packaging/homebrew/agent-studio.rb`](packaging/homebrew/agent-studio.rb). Tagged releases also build universal `.dmg` installers.
+
+---
+
+### Option 3: Linux (`.deb` Distributions: Ubuntu, Debian, Linux Mint, Pop!_OS)
+
+1. **Install build dependencies and Rust:**
+   ```bash
+   sudo apt update
+   sudo apt install -y git build-essential pkg-config libxkbcommon-dev libwayland-dev curl
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   source "$HOME/.cargo/env"
+   ```
+2. **Clone, build, and run:**
+   ```bash
+   git clone https://github.com/Cambrith/agent-studio.git
+   cd agent-studio
+   cargo build --release --workspace
+   ./target/release/agent-studio
+   ```
+3. *(Optional)* Desktop launcher entry is available at [`packaging/linux/agent-studio.desktop`](packaging/linux/agent-studio.desktop), and `.deb` / `.AppImage` bundles are built automatically on tagged releases.
+
+---
+
+### Option 4: Linux (`.rpm` Distributions: Fedora, RHEL, Rocky Linux, AlmaLinux)
+
+1. **Install build dependencies and Rust:**
+   ```bash
+   sudo dnf install -y git gcc pkgconf-pkg-config libxkbcommon-devel wayland-devel curl
+   curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+   source "$HOME/.cargo/env"
+   ```
+2. **Clone, build, and run:**
+   ```bash
+   git clone https://github.com/Cambrith/agent-studio.git
+   cd agent-studio
+   cargo build --release --workspace
+   ./target/release/agent-studio
+   ```
+
+---
+
+### Option 5: Arch Linux / Manjaro / EndeavourOS
+
+```bash
+sudo pacman -S --needed git base-devel pkgconf libxkbcommon wayland rustup
+rustup default stable
+git clone https://github.com/Cambrith/agent-studio.git
+cd agent-studio
+cargo build --release --workspace
+./target/release/agent-studio
+```
+
+You can also build a native `.pkg.tar.zst` package with `makepkg` using [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD).
+
+---
+
+### Option 6: Gentoo Linux, FreeBSD & Other Systems
+
+<details>
+<summary><strong>Expand commands for Gentoo Linux and FreeBSD</strong></summary>
+
+- **Gentoo Linux:**
+  ```bash
+  sudo emerge --ask dev-vcs/git dev-util/pkgconf x11-libs/libxkbcommon dev-libs/wayland
+  ```
+  An ebuild template is provided at [`packaging/gentoo/agent-studio-0.1.0.ebuild`](packaging/gentoo/agent-studio-0.1.0.ebuild).
+
+- **FreeBSD:**
+  ```bash
+  sudo pkg install git rust pkgconf libxkbcommon wayland
+  ```
+  A ports Makefile template is provided at [`packaging/freebsd/Makefile`](packaging/freebsd/Makefile).
+
+</details>
+
+<details>
+<summary><strong>Troubleshooting First Run</strong></summary>
+
+- **Verify Rust version:** Run `rustc --version` and make sure it is `1.88.0` or newer (`rustup update stable` updates it).
+- **Check headless JSON output:** Run `agent-core-cli --lang en` (or `.\target\release\agent-core-cli.exe --lang en` on Windows) to inspect detected sessions directly in your terminal.
+- **Linux desktops without GPU acceleration:** `iced` automatically falls back to `tiny-skia` software rendering with no manual flags needed.
+
+</details>
+
+See [docs/PACKAGING.md](docs/PACKAGING.md) for maintainer packaging details.
 
 ---
 
 ## Architecture & Engineering Highlights
-
-> Designed with clean separation of concerns between headless OS telemetry, pure framebuffer pixel rendering, and cross-platform UI presentation.
 
 ```mermaid
 flowchart LR
@@ -84,103 +222,15 @@ flowchart LR
     Core --> App
 ```
 
-### Workspace Crates & Structure
+### Workspace Crates
 
-| Crate / Path | Responsibility | Key Implementation Highlights |
+| Crate / Path | Responsibility | Key Engineering Details |
 |---|---|---|
-| [`crates/agent-core`](crates/agent-core) | OS detectors & CLI | `sysinfo` process tree inspection, bundled `rusqlite` SQLite WAL readers, incremental JSONL tailing, EN/PT-BR i18n, integration test suite |
-| [`crates/agent-studio`](crates/agent-studio) | 16-bit scene engine | Pure RGBA CPU canvas (`176×68` native), integer scaling, Y-sorted 4-layer painter rendering, custom per-mascot animation generator, `StudioSim` |
-| [`crates/agent-app`](crates/agent-app) | Native GUI + snapshot CLI | `iced 0.14` (`wgpu` / `tiny-skia` software fallback), `Live` / `History` / `Settings` views, live EN↔PT-BR toggle, `--snapshot-demo` & frame exporters |
-| [`packaging/`](packaging) & [`.github/`](.github) | Universal distribution | Multi-OS CI matrix (`ubuntu-latest`, `macos-latest`, `windows-latest`), tagged release bundling (`cargo-packager`), Arch, Gentoo, FreeBSD, Homebrew |
-| [`scripts/generate_media.py`](scripts/generate_media.py) | Reproducible showcase | Rebuilds every PNG, GIF, social preview, and HD MP4 video directly from the compiled release binary |
-
-<details>
-<summary><strong>Browse Full Repository Layout</strong></summary>
-
-```text
-agent-studio/
-├── .github/
-│   ├── workflows/ci.yml           # fmt, clippy (-D warnings), test, release build on Linux/macOS/Windows
-│   ├── workflows/release.yml      # Tagged installer bundling (.deb, .rpm, .AppImage, .dmg, .msi/.exe)
-│   └── ISSUE_TEMPLATE/            # Bug report & new agent adapter request forms
-├── assets/                        # Screenshots, demo GIFs, HD MP4 video, social card, app icons
-├── crates/
-│   ├── agent-core/                # Deterministic detectors + agent-core-cli + detector integration tests
-│   ├── agent-studio/              # scene.rs, sprites.rs, sim.rs, render.rs + studio integration tests
-│   └── agent-app/                 # Native iced desktop application + snapshot/GIF frame exporters
-├── docs/PACKAGING.md              # Maintainer guide for native packages & releases
-├── packaging/                     # Arch PKGBUILD, Gentoo ebuild, FreeBSD Makefile, Homebrew Cask, .desktop
-├── scripts/generate_media.py      # End-to-end visual asset & MP4 generator
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-├── DESIGN.md
-├── LICENSE                        # Apache License 2.0
-└── Packager.toml
-```
-
-</details>
-
----
-
-## Prerequisites & Installation
-
-### 1. System Prerequisites
-
-Install the Rust toolchain (**1.88+** via [rustup.rs](https://rustup.rs/)) plus the native windowing dependencies for your operating system:
-
-| Operating System | Required Prerequisites | Install Command |
-|---|---|---|
-| **Debian / Ubuntu** | C compiler, `pkg-config`, Wayland & `xkbcommon` headers | `sudo apt update && sudo apt install -y build-essential pkg-config libxkbcommon-dev libwayland-dev` |
-| **Fedora / RHEL** | GCC, `pkgconf`, Wayland & `xkbcommon` dev headers | `sudo dnf install -y gcc pkgconf-pkg-config libxkbcommon-devel wayland-devel` |
-| **Arch Linux / Manjaro** | `base-devel`, `pkgconf`, `libxkbcommon`, `wayland` | `sudo pacman -S --needed base-devel pkgconf libxkbcommon wayland` |
-| **Gentoo Linux** | `rust`, `pkgconf`, `libxkbcommon`, `wayland` | `sudo emerge --ask dev-util/pkgconf x11-libs/libxkbcommon dev-libs/wayland` |
-| **FreeBSD** | Rust, `pkgconf`, `libxkbcommon`, `wayland` | `sudo pkg install rust pkgconf libxkbcommon wayland` |
-| **macOS** | Xcode Command Line Tools | `xcode-select --install` |
-| **Windows 10 / 11** | Visual Studio **Build Tools** ("Desktop development with C++") | `winget install Microsoft.VisualStudio.2022.BuildTools` |
-
-> **Check Rust version:** `rustc --version` should report **1.88.0** or newer. Run `rustup update stable` if needed.
-
-### 2. Build & Run from Source (Recommended)
-
-```bash
-# 1. Clone the repository
-git clone https://github.com/Cambrith/agent-studio.git
-cd agent-studio
-
-# 2. Build optimized workspace binaries (GUI + CLI)
-cargo build --release --workspace
-
-# 3. Launch the desktop widget
-./target/release/agent-studio
-```
-
-### 3. Install Binaries to System PATH
-
-To make `agent-studio` and `agent-core-cli` available globally in `~/.cargo/bin`:
-
-```bash
-cargo install --path crates/agent-app
-cargo install --path crates/agent-core
-```
-
-### 4. Prebuilt Releases & Distro Recipes
-
-- **Prebuilt Installers:** Tagged releases (`v*`) trigger [`.github/workflows/release.yml`](.github/workflows/release.yml) to build `.deb`, `.rpm`, `.AppImage`, macOS `.dmg`, and Windows `.msi`/`.exe` installers on the **Releases** page.
-- **Arch Linux (`makepkg` / AUR):** [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD)
-- **Gentoo Linux (`ebuild`):** [`packaging/gentoo/agent-studio-0.1.0.ebuild`](packaging/gentoo/agent-studio-0.1.0.ebuild)
-- **FreeBSD Ports (`USES=cargo`):** [`packaging/freebsd/Makefile`](packaging/freebsd/Makefile)
-- **macOS Homebrew Cask:** [`packaging/homebrew/agent-studio.rb`](packaging/homebrew/agent-studio.rb)
-
-See [docs/PACKAGING.md](docs/PACKAGING.md) for bundle details.
-
-<details>
-<summary><strong>Troubleshooting Quick Fixes</strong></summary>
-
-- **Linux (`xkbcommon` or `wayland` link error):** Re-verify the OS prerequisites table above and re-run `cargo build --release --workspace`. On X11-only desktops without GPU drivers, `iced` automatically falls back to `tiny-skia` software rendering.
-- **Windows (`link.exe` not found):** Ensure the *"Desktop development with C++"* workload and Windows SDK are selected inside Visual Studio Installer, then open a new terminal.
-- **No agent detected yet:** Run `./target/release/agent-core-cli --lang en` to inspect raw JSON detection output and confirm your active local agent directories (`~/.claude`, `~/.codex`, `~/.cursor`, `~/.copilot`, `~/.gemini/antigravity`).
-
-</details>
+| [`crates/agent-core`](crates/agent-core) | OS detectors & CLI | `sysinfo` process tree scanning, bundled `rusqlite` SQLite WAL readers, incremental JSONL tailing, EN/PT-BR i18n, integration tests |
+| [`crates/agent-studio`](crates/agent-studio) | 16-bit scene engine | Pure RGBA CPU canvas (`176x68` native), nearest-neighbor integer scaling, Y-sorted 4-layer depth, `StudioSim` |
+| [`crates/agent-app`](crates/agent-app) | Native GUI + exporters | `iced 0.14` (`wgpu` / `tiny-skia`), `Live` / `History` / `Settings` views, live EN/PT-BR toggle, `--snapshot-demo` and frame exporters |
+| [`packaging/`](packaging) & [`.github/`](.github) | Universal CI/CD | Cross-platform CI (`ubuntu-latest`, `macos-latest`, `windows-latest` with release smoke tests), tagged `cargo-packager` releases |
+| [`scripts/generate_media.py`](scripts/generate_media.py) | Reproducible visuals | Generates all mascot thumbnails, raw PNGs, animated GIFs, social preview, and HD MP4 video directly from the release binary |
 
 ---
 
@@ -193,58 +243,27 @@ agent-core-cli --lang en
 agent-core-cli --lang pt-BR
 ```
 
-<details>
-<summary><strong>Example JSON Telemetry Output</strong></summary>
+## Configuration (`config.toml`)
 
-```json
-{
-  "ok": true,
-  "agents": [
-    {
-      "id": "claude",
-      "name": "Claude",
-      "state": "edit",
-      "state_label": "Editing",
-      "project": "agent-studio",
-      "task": "Editing crates/agent-studio/src/sprites.rs",
-      "steps_done": 2,
-      "steps_total": 4
-    }
-  ],
-  "launchers": [
-    { "id": "claude", "name": "Claude" },
-    { "id": "antigravity", "name": "Antigravity" },
-    { "id": "codex", "name": "Codex" },
-    { "id": "cursor", "name": "Cursor" },
-    { "id": "copilot", "name": "Copilot" }
-  ],
-  "summary": { "sessions": 1, "sessions_today": 3, "working": 1, "waiting": 0, "idle": 0 }
-}
-```
+Settings persist automatically in your OS config folder:
 
-</details>
-
-## Configuration
-
-Settings persist automatically in your OS config directory:
-
-- **Linux / BSD:** `~/.config/agent-studio/config.toml`
-- **macOS:** `~/Library/Application Support/agent-studio/config.toml`
 - **Windows:** `%APPDATA%\agent-studio\config.toml`
+- **macOS:** `~/Library/Application Support/agent-studio/config.toml`
+- **Linux / BSD:** `~/.config/agent-studio/config.toml`
 
-You can toggle adapters, tune polling intervals, set `EN` / `PT-BR`, or add custom process rules in `config.toml`.
+You can disable built-in adapters, change refresh intervals, set language preferences (`EN` / `PT-BR`), or register custom local CLI process rules.
 
 ---
 
 ## Development & Verification
 
 ```bash
-# Formatting, strict Clippy lints, and full unit/integration test suites
+# Formatting, strict Clippy lints, and all unit/integration tests
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Regenerate all screenshots, animated GIFs, and HD MP4 video (requires Python 3 + Pillow + ffmpeg)
+# Regenerate authentic screenshots, GIFs, mascot thumbnails, and HD MP4 video (Python 3 + Pillow + ffmpeg)
 cargo build --release --workspace
 python3 scripts/generate_media.py
 ```
@@ -253,14 +272,14 @@ python3 scripts/generate_media.py
 
 ## How This Project Was Built
 
-This project started as a personal desktop tool to solve real false-positive issues while running multiple AI coding agents side by side. It was built through **AI-assisted engineering**: defining deterministic state contracts, strict pixel geometry invariants, anti-overlap corridor navigation, and automated verification across unit tests, integration tests, and visual frame inspection.
+This project started as a personal desktop tool to eliminate false positives while monitoring several local AI coding agents at once. It was developed through **AI-assisted engineering**: defining strict deterministic state rules, pixel-art geometry invariants, anti-overlap corridor navigation, and automated verification through unit tests, integration tests, and frame-by-frame visual inspection.
 
 ## Roadmap
 
-- [ ] Publish first tagged `v0.1.0` binary releases (`.deb`, `.rpm`, `.AppImage`, `.dmg`, `.msi`)
+- [ ] Publish first tagged `v0.1.0` binary installers (`.msi`, `.exe`, `.dmg`, `.deb`, `.rpm`, `.AppImage`)
 - [ ] Optional system tray integration and compact always-on-top mini mode
-- [ ] Community-requested IDE/CLI agent adapters
-- [ ] Selectable studio themes and extra pixel-art desk props
+- [ ] Additional IDE/CLI agent adapters requested by the community
+- [ ] Selectable studio themes and desk customization
 
 ## Contributing, Security & License
 
