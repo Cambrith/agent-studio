@@ -150,3 +150,125 @@ fn official_five_mascots_exist_and_anchors_are_aligned() {
     assert_eq!(coffee.face, FaceDir::Left);
     assert!(coffee.x >= 22.0 && coffee.x <= 26.0);
 }
+
+#[test]
+fn each_official_agent_uses_distinct_signature_actions_and_never_repeats_identically() {
+    let mut sim = StudioSim::with_seed(4242);
+    let agents = vec![
+        dummy_agent("claude", AgentState::Idle),
+        dummy_agent("antigravity", AgentState::Idle),
+        dummy_agent("codex", AgentState::Idle),
+        dummy_agent("cursor", AgentState::Idle),
+        dummy_agent("copilot", AgentState::Idle),
+    ];
+    sim.sync_agents(&agents);
+
+    let mut seen: [Vec<IdleAct>; 5] = Default::default();
+    let mut prev: [Option<IdleAct>; 5] = [None; 5];
+
+    for _ in 0..900 {
+        sim.step();
+        for d in 0..5 {
+            if let Some(ref a) = sim.actors[d]
+                && !a.moving
+                && a.act != IdleAct::None
+                && prev[d] != Some(a.act)
+            {
+                if let Some(last) = seen[d].last().copied() {
+                    assert_ne!(
+                        last, a.act,
+                        "agent at desk {d} repeated {:?} back-to-back",
+                        a.act
+                    );
+                }
+                seen[d].push(a.act);
+                prev[d] = Some(a.act);
+            } else if sim.actors[d].as_ref().is_some_and(|a| a.moving) {
+                prev[d] = None;
+            }
+        }
+    }
+
+    assert!(
+        seen[0]
+            .iter()
+            .any(|act| matches!(act, IdleAct::Sketch | IdleAct::Ponder | IdleAct::Sip)),
+        "claude signature act missing: {:?}",
+        seen[0]
+    );
+    assert!(
+        seen[1]
+            .iter()
+            .any(|act| matches!(act, IdleAct::Hover | IdleAct::Orbit | IdleAct::Stargaze)),
+        "antigravity signature act missing: {:?}",
+        seen[1]
+    );
+    assert!(
+        seen[2]
+            .iter()
+            .any(|act| matches!(act, IdleAct::Compile | IdleAct::ScanShelf | IdleAct::Nap)),
+        "codex signature act missing: {:?}",
+        seen[2]
+    );
+    assert!(
+        seen[3]
+            .iter()
+            .any(|act| matches!(act, IdleAct::LaserScan | IdleAct::DashPace)),
+        "cursor signature act missing: {:?}",
+        seen[3]
+    );
+    assert!(
+        seen[4]
+            .iter()
+            .any(|act| matches!(act, IdleAct::RadarPing | IdleAct::Cheer | IdleAct::Dance)),
+        "copilot signature act missing: {:?}",
+        seen[4]
+    );
+}
+
+#[test]
+fn all_idle_acts_render_safely_on_all_five_desks() {
+    let all_acts = [
+        IdleAct::None,
+        IdleAct::Sit,
+        IdleAct::Sip,
+        IdleAct::Read,
+        IdleAct::Water,
+        IdleAct::Look,
+        IdleAct::Stretch,
+        IdleAct::Nap,
+        IdleAct::Dance,
+        IdleAct::Sketch,
+        IdleAct::Ponder,
+        IdleAct::Hover,
+        IdleAct::Stargaze,
+        IdleAct::Orbit,
+        IdleAct::Compile,
+        IdleAct::ScanShelf,
+        IdleAct::LaserScan,
+        IdleAct::DashPace,
+        IdleAct::RadarPing,
+        IdleAct::Cheer,
+    ];
+    let renderer = StudioRenderer::new();
+    let mut sim = StudioSim::new();
+    sim.sync_agents(&[
+        dummy_agent("claude", AgentState::Idle),
+        dummy_agent("antigravity", AgentState::Idle),
+        dummy_agent("codex", AgentState::Idle),
+        dummy_agent("cursor", AgentState::Idle),
+        dummy_agent("copilot", AgentState::Idle),
+    ]);
+    for act in all_acts {
+        for (d, &cx) in DESK_CENTERS.iter().enumerate() {
+            if let Some(ref mut a) = sim.actors[d] {
+                a.moving = false;
+                a.act = act;
+                a.pos_x = cx;
+                a.foot_y = 47.0;
+            }
+        }
+        let rgba = renderer.render_rgba(&sim, DayPeriod::Night);
+        assert_eq!(rgba.len(), NATIVE_W * NATIVE_H * 4);
+    }
+}

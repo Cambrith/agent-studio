@@ -31,6 +31,7 @@ Lightweight, cross-platform desktop widget and 16-bit pixel-art studio that moni
 - **Deterministic state detection:** Reads process trees (`sysinfo` excluding OS threads), SQLite WAL state, JSONL turn logs, and file locks instead of guessing activity from Electron CPU spikes.
 - **No leaked historical tasks:** Idle agents always report **Ready · waiting for prompt**. Past conversations remain isolated in the **History** tab.
 - **176x68 pixel-art engine:** Exact integer scaling (`2x` = `352x136`), time-of-day window lighting, Y-sorted 4-layer depth, dual-lane walking paths to avoid sprite tangling, exclusive spot locks (coffee, window, bookshelf, plant), and directional sprite orientation.
+- **Unique per-agent animations & organic routines:** Each of the 5 agents has custom sprite animations, distinct movement (`Trot`, `ZeroG` levitation, `Float`, hyper-fast `Dash` afterimages, `Bounce`), and signature idle behaviors (`Sketch`/`Ponder`, `Hover`/`Orbit`/`Stargaze`, `Compile`/`ScanShelf`, `DashPace`/`LaserScan`, `RadarPing`/`Cheer`) scheduled organically without repetitive loops.
 - **Bilingual interface (`EN` / `PT-BR`):** Auto-detects the OS locale at startup and switches languages live from the header or Settings.
 - **Native pure Rust binary:** Built on `iced` (`wgpu` / `tiny-skia` software fallback) and bundled SQLite. Runs on Linux, macOS, Windows, and BSD without Chromium or WebKitGTK.
 

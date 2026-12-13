@@ -19,6 +19,11 @@ pub enum SpotId {
     Plant,
     LoungeLeft,
     LoungeRight,
+    RugLeft,
+    CenterAir,
+    LoungeCenter,
+    RadarSpot,
+    RugRight,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -70,6 +75,36 @@ pub fn anchor_for(spot: SpotId) -> SpotAnchor {
         SpotId::LoungeRight => SpotAnchor {
             x: 121.0,
             foot_y: LANE_LEFT_Y,
+            face: FaceDir::Front,
+            exclusive: false,
+        },
+        SpotId::RugLeft => SpotAnchor {
+            x: 52.0,
+            foot_y: 57.0,
+            face: FaceDir::Front,
+            exclusive: false,
+        },
+        SpotId::CenterAir => SpotAnchor {
+            x: 74.0,
+            foot_y: 55.0,
+            face: FaceDir::Front,
+            exclusive: false,
+        },
+        SpotId::LoungeCenter => SpotAnchor {
+            x: 88.0,
+            foot_y: 58.0,
+            face: FaceDir::Front,
+            exclusive: false,
+        },
+        SpotId::RadarSpot => SpotAnchor {
+            x: 108.0,
+            foot_y: 55.0,
+            face: FaceDir::Front,
+            exclusive: false,
+        },
+        SpotId::RugRight => SpotAnchor {
+            x: 126.0,
+            foot_y: 58.0,
             face: FaceDir::Front,
             exclusive: false,
         },

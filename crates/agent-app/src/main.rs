@@ -2,7 +2,7 @@ mod i18n;
 mod theme;
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use agent_core::config::{AppConfig, LanguagePreference};
 use agent_core::model::{AgentGroup, AgentState, DetectorSnapshot, Lang, StepStatus};
@@ -74,7 +74,11 @@ impl App {
         let config = AppConfig::load();
         let lang = config.effective_lang();
         let snapshot = poll_agents_sync(config.clone());
-        let mut sim = StudioSim::new();
+        let seed = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0xA6E4_7570_D101);
+        let mut sim = StudioSim::with_seed(seed);
         let visible = filter_visible(&snapshot.agents, config.hide_idle_agents);
         sim.sync_agents(&visible);
         let renderer = StudioRenderer::new();
@@ -960,7 +964,7 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         &out_dir.join("demo_idle_interactions.png"),
     )?;
 
-    // 3. Explicit anchor verification frame: Coffee (Sip), Window (Look), Shelf (Read), Plant (Water), Desk (Sit)
+    // 3. Explicit signature-action & anchor verification frame (all 5 agents with distinct animations!)
     let mut sim_anchors = StudioSim::new();
     let anchors_agents = vec![
         make_demo_group("claude", AgentState::Idle),
@@ -972,9 +976,26 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
     sim_anchors.sync_agents(&anchors_agents);
     let anchor_targets = [
         (0, agent_studio::SpotId::Coffee, agent_studio::IdleAct::Sip),
-        (1, agent_studio::SpotId::Window, agent_studio::IdleAct::Look),
-        (2, agent_studio::SpotId::Shelf, agent_studio::IdleAct::Read),
-        (3, agent_studio::SpotId::Plant, agent_studio::IdleAct::Water),
+        (
+            1,
+            agent_studio::SpotId::CenterAir,
+            agent_studio::IdleAct::Hover,
+        ),
+        (
+            2,
+            agent_studio::SpotId::Desk(2),
+            agent_studio::IdleAct::Compile,
+        ),
+        (
+            3,
+            agent_studio::SpotId::LoungeRight,
+            agent_studio::IdleAct::LaserScan,
+        ),
+        (
+            4,
+            agent_studio::SpotId::Desk(4),
+            agent_studio::IdleAct::Cheer,
+        ),
     ];
     for (idx, spot, act_kind) in anchor_targets {
         if let Some(ref mut actor) = sim_anchors.actors[idx] {
@@ -986,6 +1007,7 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
             actor.act = act_kind;
         }
     }
+    sim_anchors.tick = 4;
     save_scaled_png(
         &renderer.render_rgba(&sim_anchors, DayPeriod::Night),
         4,

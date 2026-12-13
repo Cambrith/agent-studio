@@ -24,6 +24,7 @@ Widget leve e multiplataforma com estúdio pixel-art 16-bit que monitora agentes
 - **Detecção determinística:** Lê árvore de processos (`sysinfo` filtrando threads do SO), bancos SQLite WAL, logs de turno JSONL e travas de arquivo em vez de chutar atividade por pico de CPU.
 - **Sem vazamento de tarefas antigas:** Agentes ociosos mostram claramente **Pronto · aguardando pedido**. Conversas anteriores ficam isoladas na aba **Histórico**.
 - **Motor pixel-art `176x68`:** Escala inteira exata (`2x` = `352x136`), janela sincronizada com o horário do dia, ordenação por profundidade em 4 camadas, corredor de duas faixas para evitar sobreposição de sprites, trava exclusiva de pontos de interesse (café, janela, estante, planta) e orientação direcional correta.
+- **Animações únicas por agente e rotinas orgânicas:** Cada um dos 5 agentes possui animações próprias no sprite, locomoção distinta (`Trot`, levitação `ZeroG`, `Float`, rastro rápido `Dash`, `Bounce`) e ações exclusivas (`Sketch`/`Ponder`, `Hover`/`Orbit`/`Stargaze`, `Compile`/`ScanShelf`, `DashPace`/`LaserScan`, `RadarPing`/`Cheer`) agendadas organicamente sem repetições engessadas.
 - **Interface bilíngue (`PT-BR` / `EN`):** Detecta o idioma do sistema automaticamente e permite alternar em tempo real no cabeçalho ou em Ajustes.
 - **Binário nativo em Rust puro:** Construído com `iced` (`wgpu` / fallback via software `tiny-skia`) e SQLite embutido. Roda em Linux, macOS, Windows e BSD sem Chromium nem WebKitGTK.
 
