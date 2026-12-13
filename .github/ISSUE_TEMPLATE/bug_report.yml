@@ -13,23 +13,10 @@ body:
     attributes:
       label: Operating System
       options:
-        - Linux (.deb / Ubuntu / Debian)
-        - Linux (.rpm / Fedora / openSUSE)
-        - Linux (Arch)
-        - Linux (Gentoo)
-        - Linux (Other / AppImage)
-        - macOS (Apple Silicon)
-        - macOS (Intel)
-        - Windows
-        - BSD
+        - Windows 11
+        - Windows 10
     validations:
       required: true
-
-  - type: input
-    id: desktop
-    attributes:
-      label: Desktop Environment / Display Server (if Linux/BSD)
-      placeholder: "e.g. KDE Plasma 6 (Wayland), GNOME 47 (X11), Hyprland"
 
   - type: input
     id: agent

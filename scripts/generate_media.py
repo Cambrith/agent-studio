@@ -170,7 +170,7 @@ def build_social_preview(shots_dir: Path) -> None:
     draw.rectangle([fx0 - 3, fy0 - 3, fx0 + sw_img + 2, fy0 + sh_img + 2], fill=(51, 65, 85), outline=BORDER_ACCENT, width=1)
     img.paste(preview_src, (fx0, fy0))
 
-    meta = "Windows  |  macOS  |  Linux (.deb/.rpm/Arch/Gentoo)  |  BSD  |  EN / PT-BR"
+    meta = "Windows 11 / 10  |  EN / PT-BR"
     draw_centered_text(draw, W // 2, 536, meta, f_meta, INK_MUTED)
 
     out_png = ASSETS_DIR / "social-preview.png"

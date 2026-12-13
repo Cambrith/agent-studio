@@ -1,4 +1,4 @@
-name: Release Universal Packages
+name: Release Windows Packages
 
 on:
   push:
@@ -8,30 +8,12 @@ on:
 permissions:
   contents: write
 
+# Windows is the only supported platform for now (Linux and macOS support is
+# paused), so releases ship the Windows installers and portable zip only.
 jobs:
   package:
-    name: Package (${{ matrix.name }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: linux-x86_64
-            os: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            formats: deb,appimage
-            bin_dir: target/release
-          - name: macos-universal
-            os: macos-latest
-            target: universal-apple-darwin
-            formats: dmg
-            bin_dir: target/universal-apple-darwin/release
-          - name: windows-x86_64
-            os: windows-latest
-            target: x86_64-pc-windows-msvc
-            formats: nsis,wix
-            bin_dir: target/release
-
-    runs-on: ${{ matrix.os }}
+    name: Package (windows-x86_64)
+    runs-on: windows-latest
 
     steps:
       - uses: actions/checkout@v4
@@ -39,56 +21,17 @@ jobs:
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target == 'universal-apple-darwin' && 'aarch64-apple-darwin,x86_64-apple-darwin' || matrix.target }}
+          targets: x86_64-pc-windows-msvc
 
       - uses: Swatinem/rust-cache@v2
-
-      - name: Install Linux packaging deps
-        if: matrix.os == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libxkbcommon-dev libwayland-dev pkg-config patchelf fuse libfuse2
 
       - name: Install cargo-packager
         run: cargo install cargo-packager --version 0.11.8 --locked
 
-      # Native hosts: the Packager.toml hook runs `cargo build --release --workspace`
-      # and cargo-packager reads the binaries from binariesDir (target/release).
-      #
-      # Linux AppImage: cargo-packager 0.11.8 saves its downloaded AppImage tools
-      # with mode 0764, and the current appimagetool refuses an AppRun that is not
-      # 0755. The tools are only downloaded when missing, so if the first pass
-      # fails, fix the cached permissions and package again.
-      - name: Build & bundle native installers
-        if: matrix.target != 'universal-apple-darwin'
-        shell: bash
-        run: |
-          if [ "${{ runner.os }}" = "Linux" ]; then
-            cargo packager --release --formats ${{ matrix.formats }} || {
-              chmod 755 "$HOME/.cache/.cargo-packager/AppImage/"*
-              cargo packager --release --formats ${{ matrix.formats }}
-            }
-          else
-            cargo packager --release --formats ${{ matrix.formats }}
-          fi
-
-      # Universal macOS: lipo writes to target/universal-apple-darwin/release.
-      # A generated copy of Packager.toml drops the beforePackagingCommand hook
-      # (which would rebuild only the native arch) and points binariesDir there.
-      # `--target universal-apple-darwin` names the image
-      # AgentStudio_<version>_universal.dmg, as packaging/homebrew expects.
-      - name: Build & bundle universal macOS app/dmg
-        if: matrix.target == 'universal-apple-darwin'
-        run: |
-          cargo build --release --workspace --target aarch64-apple-darwin
-          cargo build --release --workspace --target x86_64-apple-darwin
-          mkdir -p ${{ matrix.bin_dir }}
-          lipo -create target/aarch64-apple-darwin/release/agent-studio target/x86_64-apple-darwin/release/agent-studio -output ${{ matrix.bin_dir }}/agent-studio
-          lipo -create target/aarch64-apple-darwin/release/agent-core-cli target/x86_64-apple-darwin/release/agent-core-cli -output ${{ matrix.bin_dir }}/agent-core-cli
-          sed -e '/^beforePackagingCommand/d' -e 's|^binariesDir = .*|binariesDir = "${{ matrix.bin_dir }}"|' Packager.toml > Packager.universal.toml
-          grep -n 'binariesDir\|beforePackagingCommand' Packager.universal.toml || true
-          cargo packager --config Packager.universal.toml --target universal-apple-darwin --formats ${{ matrix.formats }}
-          lipo -info ${{ matrix.bin_dir }}/agent-studio
+      # The Packager.toml hook runs `cargo build --release --workspace` and
+      # cargo-packager reads the binaries from binariesDir (target/release).
+      - name: Build & bundle installers
+        run: cargo packager --release --formats nsis,wix
 
       - name: Generate portable archive & checksums
         shell: bash
@@ -96,13 +39,9 @@ jobs:
           mkdir -p upload
           # Only the finished installers; dist/ may also hold intermediate folders.
           find dist -maxdepth 1 -type f -exec cp {} upload/ \;
-          if [ "${{ runner.os }}" = "Windows" ]; then
-            7z a "upload/agent-studio-${{ github.ref_name }}-${{ matrix.name }}.zip" ./${{ matrix.bin_dir }}/agent-studio.exe ./${{ matrix.bin_dir }}/agent-core-cli.exe LICENSE README.md
-          else
-            tar -czf "upload/agent-studio-${{ github.ref_name }}-${{ matrix.name }}.tar.gz" -C ${{ matrix.bin_dir }} agent-studio agent-core-cli
-          fi
+          7z a "upload/agent-studio-${{ github.ref_name }}-windows-x86_64.zip" ./target/release/agent-studio.exe ./target/release/agent-core-cli.exe LICENSE README.md
           ls -la upload
-          (cd upload && sha256sum * > "SHA256SUMS-${{ matrix.name }}.txt" || shasum -a 256 * > "SHA256SUMS-${{ matrix.name }}.txt")
+          (cd upload && sha256sum * > "SHA256SUMS-windows-x86_64.txt")
 
       - name: Upload release artifacts
         uses: softprops/action-gh-release@v2
