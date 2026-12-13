@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Agent Studio
+GenericName=AI Agent Monitor
+Comment=Monitor local AI coding agents in a pixel-art studio
+Exec=agent-studio
+Icon=agent-studio
+Terminal=false
+Categories=Development;Utility;
+Keywords=ai;agents;claude;codex;cursor;copilot;antigravity;
+StartupNotify=false

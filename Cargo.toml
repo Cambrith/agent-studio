@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/agent-core",
+    "crates/agent-studio",
+    "crates/agent-app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+authors = ["Cambrith"]
+repository = "https://github.com/Cambrith/agent-studio"
+homepage = "https://github.com/Cambrith/agent-studio"
+description = "Universal desktop widget and pixel-art studio for monitoring local AI coding agents"
+keywords = ["ai", "agents", "pixel-art", "desktop-widget", "monitor"]
+categories = ["development-tools", "gui"]
+
+[workspace.dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+dirs = "7"
+fs4 = "1.1"
+iced = { version = "0.14", features = ["canvas", "image", "smol"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+rusqlite = { version = "0.44", default-features = false, features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smol = "2"
+sysinfo = "0.40"
+toml = "0.8"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+opt-level = "s"
