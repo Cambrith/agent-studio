@@ -1,4 +1,4 @@
-# Contributing to Agent Studio
+# Contributing to AgentStudio
 
 Thank you for your interest in contributing! This repository is intentionally modular so adding a new AI agent detector or pixel-art mascot takes only a few small changes.
 

@@ -1,98 +1,119 @@
-# Agent Studio
+<div align="center">
+
+# AgentStudio
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-A lightweight, cross-platform desktop widget and **16-bit pixel-art studio** that monitors your local AI coding agents in real time — with **zero false positives**.
+Lightweight, cross-platform desktop widget and 16-bit pixel-art studio that monitors local AI coding agents deterministically, with zero false positives.
 
-![Pixel-art studio preview](assets/preview-studio.png)
+[![CI](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Cambrith/agent-studio/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20macOS%20%7C%20Windows%20%7C%20BSD-slate.svg)](#installation)
+[![Rust](https://img.shields.io/badge/Rust-1.88%2B-orange.svg)](https://www.rust-lang.org/)
 
-## Why Agent Studio?
+<br />
 
-- **Truthful, deterministic detection:** Never guesses activity from Electron CPU spikes or stale file timestamps. Distinguishes **Editing**, **Reading**, **Running**, **Thinking**, **Waiting for your input**, and **Ready (Idle)**.
-- **Never leaks old tasks as active:** When an agent is idle, it clearly says *Ready · waiting for prompt*. Previous conversations live strictly in the **History** tab.
-- **Layered 2D pixel-art studio:** `176×68` native canvas scaled at an exact `2×` nearest-neighbor integer ratio (`352×136`, zero cropping). Includes time-of-day window lighting, Y-sorted depth, contact shadows, dual-lane crossing (agents pass cleanly without tangling), exclusive spot locks (coffee, window, bookshelf, plant), and accurate directional facing.
-- **Bilingual UI (`EN` / `PT-BR`):** Auto-detects your system language and lets you toggle between English and Brazilian Portuguese with one click.
-- **Universal & lightweight:** Built in pure Rust (`iced` + `sysinfo` + bundled SQLite). Runs natively on **Linux** (`.deb`, `.rpm`, `.AppImage`, Arch, Gentoo), **Windows**, **macOS**, and **BSD** without Chromium or WebKitGTK.
+![AgentStudio pixel-art studio demo](assets/demo-studio.gif)
+
+<!--
+  MEDIA TIP FOR MAINTAINER:
+  When you record a full desktop widget video (.mp4, 15-30s, <= 10 MB),
+  drag and drop the .mp4 directly into the GitHub README editor so GitHub renders
+  an interactive HTML5 video player with controls above or next to the GIF.
+-->
+
+</div>
+
+---
+
+## Core Capabilities
+
+- **Deterministic state detection:** Reads process trees (`sysinfo` excluding OS threads), SQLite WAL state, JSONL turn logs, and file locks instead of guessing activity from Electron CPU spikes.
+- **No leaked historical tasks:** Idle agents always report **Ready · waiting for prompt**. Past conversations remain isolated in the **History** tab.
+- **176x68 pixel-art engine:** Exact integer scaling (`2x` = `352x136`), time-of-day window lighting, Y-sorted 4-layer depth, dual-lane walking paths to avoid sprite tangling, exclusive spot locks (coffee, window, bookshelf, plant), and directional sprite orientation.
+- **Bilingual interface (`EN` / `PT-BR`):** Auto-detects the OS locale at startup and switches languages live from the header or Settings.
+- **Native pure Rust binary:** Built on `iced` (`wgpu` / `tiny-skia` software fallback) and bundled SQLite. Runs on Linux, macOS, Windows, and BSD without Chromium or WebKitGTK.
 
 ---
 
 ## Supported Agents
 
-| Agent | Signal Used | Extra Features |
+| Agent | Deterministic Signal Used | Extra Features |
 |---|---|---|
-| **Claude Code & Claude Desktop** | `~/.claude/sessions/<pid>.json` + `.jsonl` | Tool actions, subagents, TodoWrite checklist, `claude --resume` copy |
-| **Antigravity** | `conversation_summaries.db` + presence locks + transcripts | Multi-conversation support, live steps, strict `RUNNING` vs `IDLE` state |
-| **Codex (CLI / App / Extension)** | `~/.codex/sessions` rollouts + `state_5.sqlite` | `task_started` / `task_complete` / approval wait, ignores `app-server` |
-| **Cursor (IDE & Agent CLI)** | Process + `~/.cursor/chats` metadata | Coexists cleanly with IDE & CLI |
-| **GitHub Copilot** | `~/.copilot/session-state/*/events.jsonl` | Tool calls, permission requests, turn end |
-| **Gemini CLI** | `~/.gemini/tmp/*/chats/*.jsonl` | Structured message turn tracking |
-| **Windsurf, DeepSeek, Aider, OpenCode, Cline, Goose, Qwen, Kiro, Mistral, Nod** | Process & session adapters | Clean open/ready detection |
-| **Custom Local Agents** | Optional rules in `config.toml` | Process + Unix socket JSON state support |
+| **Claude Code & Claude Desktop** | `~/.claude/sessions/<pid>.json` + `.jsonl` | Active tool labels, subagent count, `TodoWrite` progress, `claude --resume` copy |
+| **Antigravity** | `conversation_summaries.db` + presence locks + transcripts | Multi-conversation tracking, live steps, strict active vs idle separation |
+| **Codex (CLI / App / Extension)** | `~/.codex/sessions` rollouts + `state_5.sqlite` | `task_started` / `task_complete` turn markers, approval waits, filters `app-server` |
+| **Cursor (IDE & Agent CLI)** | Process tree + `~/.cursor/chats` metadata | Tracks IDE and CLI sessions without colliding |
+| **GitHub Copilot** | `~/.copilot/session-state/*/events.jsonl` | Tool call state, permission prompts, turn completion |
+| **Gemini CLI** | `~/.gemini/tmp/*/chats/*.jsonl` | Structured message turn parsing |
+| **Windsurf, DeepSeek, Aider, OpenCode, Cline, Goose, Qwen, Kiro, Mistral, Nod** | Process & session adapters | Clean open/ready state detection |
+| **Custom Local Agents** | User rules in `config.toml` | Custom process names and Unix socket JSON telemetry |
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    S["Local Signals\nOS Processes · SQLite · JSONL · File Locks"] --> Core["agent-core\nDeterministic Detector"]
+    Core --> Studio["agent-studio\n176x68 Pixel-Art Engine"]
+    Core --> CLI["agent-core-cli\nJSON Output (Waybar / tmux)"]
+    Studio --> App["agent-app\nNative iced 0.14 Desktop UI"]
+    Core --> App
+```
+
+### Why Pure Rust?
+
+- **Predictable footprint:** No bundled browser engine, Node runtime, or Electron memory overhead sitting idle on the desktop.
+- **Single-codebase portability:** Process inspection (`sysinfo`), SQLite (`rusqlite` bundled), file locks (`fs4`), and GPU/software rendering (`iced`) compile natively across Windows, macOS, Linux, and BSD.
+- **Headless reuse:** `agent-core` stays decoupled from the GUI so CLI bars (`agent-core-cli`) and alternative frontends share the exact same state machine.
 
 ---
 
 ## Installation
 
-### Option 1: Prebuilt Packages (GitHub Releases)
+### Build from Source (Recommended Today)
 
-Download the latest release for your OS from the **Releases** page:
+Works on **Linux, macOS, Windows, and BSD** with [Rust 1.88+](https://rustup.rs/).
 
-- **Windows:** Run the `.msi` or `.exe` installer (or extract the portable `.zip`).
-- **macOS (Apple Silicon & Intel):** Open the universal `.dmg` and drag **Agent Studio** into `Applications`.
-- **Debian / Ubuntu / Linux Mint / Pop!_OS:**
-  ```bash
-  sudo apt install ./agent-studio_*_amd64.deb
-  ```
-- **Fedora / RHEL / openSUSE:**
-  ```bash
-  sudo dnf install ./agent-studio-*.x86_64.rpm
-  ```
-- **Any Linux Distro (AppImage):**
-  ```bash
-  chmod +x Agent-Studio-*.AppImage
-  ./Agent-Studio-*.AppImage
-  ```
+On Linux/BSD, install client windowing headers first:
+- **Debian / Ubuntu:** `sudo apt install pkg-config libxkbcommon-dev libwayland-dev`
+- **Fedora:** `sudo dnf install pkgconf-pkg-config libxkbcommon-devel wayland-devel`
+- **Arch Linux:** `sudo pacman -S pkgconf libxkbcommon wayland`
 
-### Option 2: Distribution Recipes
-
-- **Arch Linux (`makepkg` / AUR):**
-  ```bash
-  cd packaging/arch
-  makepkg -si
-  ```
-- **Gentoo Linux (`ebuild`):**
-  Copy [`packaging/gentoo/agent-studio-0.1.0.ebuild`](packaging/gentoo/agent-studio-0.1.0.ebuild) to your local overlay (`app-misc/agent-studio`), generate the manifest with `ebuild ... manifest`, and `emerge app-misc/agent-studio`.
-- **FreeBSD:**
-  See [`packaging/freebsd/Makefile`](packaging/freebsd/Makefile) (`USES=cargo`).
-
-### Option 3: Build from Source (Works on Linux, macOS, Windows & BSD)
-
-**Prerequisites:** [Rust toolchain](https://rustup.rs/) (`rustc >= 1.88`). On Linux/BSD, ensure `pkg-config`, `libxkbcommon-dev` (or `x11-libs/libxkbcommon`), and Wayland/X11 client dev headers are installed.
+Then clone, compile, and run:
 
 ```bash
 git clone https://github.com/Cambrith/agent-studio.git
 cd agent-studio
 cargo build --release --workspace
-```
-
-Run the desktop widget:
-
-```bash
 ./target/release/agent-studio
 ```
 
-Or install both binaries (`agent-studio` and `agent-core-cli`) into `~/.cargo/bin`:
+Or install both binaries (`agent-studio` and `agent-core-cli`) to `~/.cargo/bin`:
 
 ```bash
 cargo install --path crates/agent-app
 cargo install --path crates/agent-core
 ```
 
+### Prebuilt Installers & Distribution Recipes
+
+Tagged releases (`v*`) trigger [`.github/workflows/release.yml`](.github/workflows/release.yml) to build `.deb`, `.rpm`, `.AppImage`, universal macOS `.dmg`, and Windows `.msi`/`.exe` installers on the **Releases** page.
+
+Distribution packaging recipes included in this repository:
+- **Arch Linux (`makepkg` / AUR):** [`packaging/arch/PKGBUILD`](packaging/arch/PKGBUILD)
+- **Gentoo Linux (`ebuild`):** [`packaging/gentoo/agent-studio-0.1.0.ebuild`](packaging/gentoo/agent-studio-0.1.0.ebuild)
+- **FreeBSD (`USES=cargo`):** [`packaging/freebsd/Makefile`](packaging/freebsd/Makefile)
+- **macOS Homebrew Cask:** [`packaging/homebrew/agent-studio.rb`](packaging/homebrew/agent-studio.rb)
+
+See [docs/PACKAGING.md](docs/PACKAGING.md) for bundle details.
+
 ---
 
 ## CLI Mode (`agent-core-cli`)
 
-Need JSON telemetry for your own bar, tmux, Waybar, or KDE Plasma widget?
+Export structured JSON telemetry for `Waybar`, `tmux`, Polybar, KDE Plasma widgets, or custom scripts:
 
 ```bash
 agent-core-cli --lang en
@@ -101,18 +122,37 @@ agent-core-cli --lang pt-BR
 
 ## Configuration
 
-Settings are saved automatically in your OS config directory:
+Settings persist automatically in your OS config directory:
+
 - **Linux / BSD:** `~/.config/agent-studio/config.toml`
 - **macOS:** `~/Library/Application Support/agent-studio/config.toml`
 - **Windows:** `%APPDATA%\agent-studio\config.toml`
 
-You can also disable specific agents or register custom local agents in `config.toml`.
+You can disable built-in adapters, change refresh intervals, set language preferences, or define custom local agents in `config.toml`.
 
-## Contributing & Packaging
+---
 
-- See [CONTRIBUTING.md](CONTRIBUTING.md) to add new agent adapters or pixel-art mascots.
-- See [docs/PACKAGING.md](docs/PACKAGING.md) for CI/CD release and package manager automation details.
+## How This Project Was Built
 
-## License
+This project started as a personal desktop tool to solve real false-positive issues while running multiple AI coding agents side by side. It was built through **AI-assisted engineering**: defining the deterministic detection rules, sprite geometry constraints, anti-overlap corridor logic, and verification checklist in collaboration with generative AI tools, then validating every adapter and pixel scene with unit tests, integration tests, and visual frame inspection.
 
-Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE) for details.
+---
+
+## Roadmap
+
+- [ ] Publish first tagged `v0.1.0` binary releases (`.deb`, `.rpm`, `.AppImage`, `.dmg`, `.msi`)
+- [ ] Optional system tray integration and compact always-on-top mini mode
+- [ ] Additional IDE/CLI agent adapters requested by the community
+- [ ] Selectable studio palettes and community pixel-art mascot packs
+
+---
+
+## Contributing, Security & License
+
+- Contributions & new agent adapters: [CONTRIBUTING.md](CONTRIBUTING.md)
+- Community expectations: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+- Local-only security model & private reporting: [SECURITY.md](SECURITY.md)
+- Architecture & pixel-art coordinates spec: [DESIGN.md](DESIGN.md)
+- Release history: [CHANGELOG.md](CHANGELOG.md)
+
+Licensed under the **Apache License 2.0**. See [LICENSE](LICENSE).

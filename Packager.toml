@@ -1,5 +1,5 @@
 name = "agent-studio"
-productName = "Agent Studio"
+productName = "AgentStudio"
 version = "0.1.0"
 identifier = "io.github.cambrith.agent-studio"
 publisher = "Cambrith"

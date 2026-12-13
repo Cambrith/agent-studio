@@ -44,7 +44,7 @@ pub struct Strings {
 pub fn strings(lang: Lang) -> Strings {
     match lang {
         Lang::En => Strings {
-            app_title: "Agent Studio",
+            app_title: "AgentStudio",
             tab_live: "Studio",
             tab_history: "History",
             tab_settings: "Settings",
@@ -83,7 +83,7 @@ pub fn strings(lang: Lang) -> Strings {
             config_saved_at: "Config file",
         },
         Lang::PtBr => Strings {
-            app_title: "Estúdio de Agentes",
+            app_title: "AgentStudio",
             tab_live: "Estúdio",
             tab_history: "Histórico",
             tab_settings: "Ajustes",

@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Agent Studio
+Name=AgentStudio
 GenericName=AI Agent Monitor
 Comment=Monitor local AI coding agents in a pixel-art studio
 Exec=agent-studio

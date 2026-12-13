@@ -993,6 +993,49 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn export_gif_frames(out_dir: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(out_dir).map_err(|e| e.to_string())?;
+    let renderer = StudioRenderer::new();
+    let mut sim = StudioSim::new();
+
+    // Start with Claude coding, DeepSeek running, Codex waiting for prompt, Antigravity idle (roaming)
+    let phase_one = vec![
+        make_demo_group("claude", AgentState::Edit),
+        make_demo_group("deepseek", AgentState::Run),
+        make_demo_group("codex", AgentState::Wait),
+        make_demo_group("antigravity", AgentState::Idle),
+    ];
+    sim.sync_agents(&phase_one);
+
+    // Warm up until Antigravity begins walking across the floor
+    for _ in 0..24 {
+        sim.step();
+    }
+
+    // 48 frames stepped by 2 simulation ticks (~6s animated loop at ~8 fps)
+    for frame_idx in 0..48usize {
+        if frame_idx == 24 {
+            // Transition states mid-loop so viewers see live task updates & coffee/plant activity
+            let phase_two = vec![
+                make_demo_group("claude", AgentState::Idle),
+                make_demo_group("deepseek", AgentState::Think),
+                make_demo_group("codex", AgentState::Edit),
+                make_demo_group("antigravity", AgentState::Wait),
+            ];
+            sim.sync_agents(&phase_two);
+        }
+        sim.step();
+        sim.step();
+        save_scaled_png(
+            &renderer.render_rgba(&sim, DayPeriod::Night),
+            3,
+            &out_dir.join(format!("frame_{frame_idx:03}.png")),
+        )?;
+    }
+
+    Ok(())
+}
+
 fn export_app_icons(out_dir: &Path) -> Result<(), String> {
     let lib = agent_studio::sprites::build_library();
     let frame = &lib["antigravity"].idle[0];
@@ -1017,6 +1060,18 @@ fn export_app_icons(out_dir: &Path) -> Result<(), String> {
 
 fn main() -> iced::Result {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if let Some(pos) = args.iter().position(|a| a == "--export-gif-frames") {
+        let dir = args
+            .get(pos + 1)
+            .map(Path::new)
+            .unwrap_or_else(|| Path::new("/tmp/agent-studio-frames"));
+        if let Err(e) = export_gif_frames(dir) {
+            eprintln!("gif frame export error: {e}");
+            std::process::exit(1);
+        }
+        println!("GIF frames saved to {}", dir.display());
+        return Ok(());
+    }
     if let Some(pos) = args.iter().position(|a| a == "--snapshot-demo") {
         let dir = args
             .get(pos + 1)
