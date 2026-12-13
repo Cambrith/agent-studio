@@ -24,13 +24,15 @@ use iced::{
     Alignment, Color, Element, Length, Point, Size, Subscription, Task, Theme, mouse, window,
 };
 
-/// Fits the studio at 2x (352 x 136) plus three working agents, no scrolling.
-const DEFAULT_SIZE: Size = Size::new(368.0, 268.0);
-const MIN_SIZE: Size = Size::new(368.0, 200.0);
+/// Fits the framed studio at 2x (352 x 136) plus three working agents, no scrolling.
+const DEFAULT_SIZE: Size = Size::new(380.0, 300.0);
+const MIN_SIZE: Size = Size::new(380.0, 200.0);
 /// Outer padding and spacing of the widget.
 const PAD: f32 = 8.0;
 /// Height of the header row and of its buttons.
 const HEADER_H: f32 = 24.0;
+/// Space between the studio and its frame.
+const STAGE_PAD: f32 = 5.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -516,14 +518,19 @@ impl App {
 
         if !self.config.compact_mode {
             // The studio fills the width at the largest whole-pixel scale, so
-            // the pixel art stays crisp.
-            let avail = (self.win_width - 2.0 * PAD).max(NATIVE_W as f32);
+            // the pixel art stays crisp, inside its own frame.
+            let avail = (self.win_width - 2.0 * PAD - 2.0 * (STAGE_PAD + 1.0)).max(NATIVE_W as f32);
             let scale = (avail / NATIVE_W as f32).floor().clamp(1.0, 6.0);
             let stage_img = image(self.stage_handle.clone())
                 .width(NATIVE_W as f32 * scale)
                 .height(NATIVE_H as f32 * scale)
                 .filter_method(FilterMethod::Nearest);
-            col = col.push(container(stage_img).center_x(Length::Fill));
+            col = col.push(
+                container(stage_img)
+                    .padding(STAGE_PAD)
+                    .center_x(Length::Fill)
+                    .style(theme::stage_frame_style),
+            );
         }
 
         // Who is working right now, one line each, so they all show without
@@ -548,7 +555,14 @@ impl App {
                 rows = rows.push(self.view_agent_row(agent));
             }
         }
-        col.push(rows).into()
+        // The task list sits in its own card, apart from the studio.
+        col.push(
+            container(rows)
+                .padding(4)
+                .width(Length::Fill)
+                .style(theme::card_style(None, false)),
+        )
+        .into()
     }
 
     /// A single line per working agent: state dot, name, current task and
@@ -563,8 +577,9 @@ impl App {
             a.state.badge(self.lang).to_string()
         };
         let mut line = row![
-            text("●").size(8).color(st_col),
+            self.mascot(&a.mascot, 1.0),
             text(a.name.clone()).size(11).color(theme::INK),
+            text("●").size(8).color(st_col),
             container(
                 text(task)
                     .size(11)
@@ -588,11 +603,27 @@ impl App {
             );
         }
         button(line)
-            .padding([4, 6])
+            .padding([3, 6])
             .width(Length::Fill)
             .style(theme::row_btn_style())
             .on_press(Message::ToggleExpand(a.key.clone()))
             .into()
+    }
+
+    /// The agent's mascot at a whole-pixel scale, or an empty slot of the same
+    /// size when the agent has no mascot.
+    fn mascot<'a>(&self, id: &str, scale: f32) -> Element<'a, Message> {
+        match self.icons.mascots.get(id) {
+            Some((handle, w, h)) => container(
+                image(handle.clone())
+                    .width(w * scale)
+                    .height(h * scale)
+                    .filter_method(FilterMethod::Nearest),
+            )
+            .center_x(16.0 * scale)
+            .into(),
+            None => Space::new().width(16.0 * scale).into(),
+        }
     }
 
     fn view_standby<'a>(&'a self, s: &i18n::Strings) -> Element<'a, Message> {
@@ -622,10 +653,14 @@ impl App {
             for (idx, l) in self.snapshot.launchers.iter().take(4).enumerate() {
                 let _ = idx;
                 chips_row = chips_row.push(
-                    button(text(l.name.clone()).size(11))
-                        .padding([4, 9])
-                        .style(theme::chip_btn_style(false))
-                        .on_press(Message::LaunchAgent(l.id.clone())),
+                    button(
+                        row![self.mascot(&l.mascot, 1.0), text(l.name.clone()).size(11)]
+                            .spacing(5)
+                            .align_y(Alignment::Center),
+                    )
+                    .padding([3, 8])
+                    .style(theme::chip_btn_style(false))
+                    .on_press(Message::LaunchAgent(l.id.clone())),
                 );
             }
             inner = inner.push(chips_row);
@@ -634,10 +669,14 @@ impl App {
                 let mut chips_row2 = Row::new().spacing(6);
                 for l in self.snapshot.launchers.iter().skip(4).take(4) {
                     chips_row2 = chips_row2.push(
-                        button(text(l.name.clone()).size(11))
-                            .padding([4, 9])
-                            .style(theme::chip_btn_style(false))
-                            .on_press(Message::LaunchAgent(l.id.clone())),
+                        button(
+                            row![self.mascot(&l.mascot, 1.0), text(l.name.clone()).size(11)]
+                                .spacing(5)
+                                .align_y(Alignment::Center),
+                        )
+                        .padding([3, 8])
+                        .style(theme::chip_btn_style(false))
+                        .on_press(Message::LaunchAgent(l.id.clone())),
                     );
                 }
                 inner = inner.push(chips_row2);
@@ -658,6 +697,7 @@ impl App {
             };
             let row_btn = button(
                 row![
+                    self.mascot(&last.mascot, 1.0),
                     text(last.title.clone()).size(11).color(theme::INK_DIM),
                     Space::new().width(Length::Fill),
                     text(right_txt).size(10).color(right_col),
@@ -944,6 +984,7 @@ impl App {
             }
 
             let inner = row![
+                self.mascot(&item.mascot, 2.0),
                 column![
                     text(item.title.clone()).size(12).color(theme::INK),
                     text(sub_parts.join(" · ")).size(10).color(theme::INK_DIM),
@@ -1095,6 +1136,39 @@ impl App {
 struct Icons {
     gear: [ImageHandle; 2],
     close: [ImageHandle; 2],
+    /// Each agent's mascot, cropped to its pixels: (image, width, height).
+    mascots: std::collections::HashMap<String, (ImageHandle, f32, f32)>,
+}
+
+/// Crops a mascot's first idle frame to its visible pixels.
+fn mascot_portrait(frame: &[[u8; 4]]) -> (ImageHandle, f32, f32) {
+    use agent_studio::sprites::{CELL_H, CELL_W};
+    let (mut x0, mut y0, mut x1, mut y1) = (CELL_W, CELL_H, 0, 0);
+    for y in 0..CELL_H {
+        for x in 0..CELL_W {
+            if frame[y * CELL_W + x][3] > 0 {
+                x0 = x0.min(x);
+                y0 = y0.min(y);
+                x1 = x1.max(x + 1);
+                y1 = y1.max(y + 1);
+            }
+        }
+    }
+    if x1 <= x0 || y1 <= y0 {
+        (x0, y0, x1, y1) = (0, 0, CELL_W, CELL_H);
+    }
+    let mut rgba = Vec::with_capacity((x1 - x0) * (y1 - y0) * 4);
+    for y in y0..y1 {
+        for x in x0..x1 {
+            rgba.extend_from_slice(&frame[y * CELL_W + x]);
+        }
+    }
+    let (w, h) = (x1 - x0, y1 - y0);
+    (
+        ImageHandle::from_rgba(w as u32, h as u32, rgba),
+        w as f32,
+        h as f32,
+    )
 }
 
 impl Icons {
@@ -1142,9 +1216,17 @@ impl Icons {
             }
             ImageHandle::from_rgba(11, 11, rgba)
         };
+        let mascots = agent_studio::sprites::build_library()
+            .into_iter()
+            .filter_map(|(id, sprites)| {
+                let frame = sprites.idle.first()?;
+                Some((id.to_string(), mascot_portrait(&frame[..])))
+            })
+            .collect();
         Self {
             gear: [paint(&GEAR, theme::INK_DIM), paint(&GEAR, theme::ACCENT)],
             close: [paint(&CLOSE, theme::INK_DIM), paint(&CLOSE, theme::INK)],
+            mascots,
         }
     }
 }
@@ -1279,7 +1361,7 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         &out_dir.join("demo_idle_interactions.png"),
     )?;
 
-    // 3. Clean idle showcase frame with generous spacing (Coffee, RugLeft, RugCenter, RugRight, Plant)
+    // 3. Explicit signature-action & anchor verification frame (all 5 agents with distinct animations!)
     let mut sim_anchors = StudioSim::new();
     let anchors_agents = vec![
         make_demo_group("claude", AgentState::Idle),
@@ -1293,20 +1375,24 @@ fn run_snapshot_demo(out_dir: &Path) -> Result<(), String> {
         (0, agent_studio::SpotId::Coffee, agent_studio::IdleAct::Sip),
         (
             1,
-            agent_studio::SpotId::RugLeft,
-            agent_studio::IdleAct::Stroll,
+            agent_studio::SpotId::CenterAir,
+            agent_studio::IdleAct::Hover,
         ),
         (
             2,
-            agent_studio::SpotId::RugCenter,
-            agent_studio::IdleAct::Stretch,
+            agent_studio::SpotId::Desk(2),
+            agent_studio::IdleAct::Compile,
         ),
         (
             3,
-            agent_studio::SpotId::RugRight,
-            agent_studio::IdleAct::Stroll,
+            agent_studio::SpotId::LoungeRight,
+            agent_studio::IdleAct::LaserScan,
         ),
-        (4, agent_studio::SpotId::Plant, agent_studio::IdleAct::Water),
+        (
+            4,
+            agent_studio::SpotId::Desk(4),
+            agent_studio::IdleAct::Cheer,
+        ),
     ];
     for (idx, spot, act_kind) in anchor_targets {
         if let Some(ref mut actor) = sim_anchors.actors[idx] {

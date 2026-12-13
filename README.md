@@ -44,11 +44,11 @@ Each approved coding agent occupies a **reserved fixed desk** (left to right) an
 
 | Mascot | Desk | Agent | Signal Detected | Calm Idle Routine |
 |---|---|---|---|---|
-| <img src="assets/mascots/claude.png" width="38" alt="Claude pixel mascot" /> | **Desk 1** | **Claude** *(Code & Desktop)* | `~/.claude/sessions/<pid>.json` + `.jsonl` | Sketches at desk (`Sketch`), sips coffee (`Sip`), reads bookshelf (`Read`), gazes out window (`Look`) |
-| <img src="assets/mascots/antigravity.png" width="38" alt="Antigravity pixel mascot" /> | **Desk 2** | **Antigravity** | `conversation_summaries.db` + presence locks + transcripts | Looks out window (`Look`), waters plant (`Water`), strolls left rug (`Stroll`), reads bookshelf (`Read`) |
-| <img src="assets/mascots/codex.png" width="38" alt="Codex pixel mascot" /> | **Desk 3** | **Codex** *(CLI / App / Ext)* | `~/.codex/sessions` rollouts + `state_5.sqlite` | Relaxes at desk (`Nap`, `Sit`), stretches at center rug (`Stretch`), reads manuals (`Read`) |
-| <img src="assets/mascots/cursor.png" width="38" alt="Cursor pixel mascot" /> | **Desk 4** | **Cursor** *(App & Agent CLI)* | Process tree (`cursor`, `cursor-agent`, `agent`) + transcripts | Strolls right rug (`Stroll`), sips coffee (`Sip`), reads bookshelf (`Read`), stretches center (`Stretch`) |
-| <img src="assets/mascots/copilot.png" width="38" alt="GitHub Copilot pixel mascot" /> | **Desk 5** | **GitHub Copilot** *(Desktop & CLI)* | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | Monochrome aviator palette matched to the official logo; waters plant (`Water`), stretches, sips coffee (`Sip`) |
+| <img src="assets/mascots/claude.png" width="38" alt="Claude pixel mascot" /> | **Desk 1** | **Claude** *(Code & Desktop)* | `~/.claude/sessions/<pid>.json` + `.jsonl` | Sketches at desk (`Sketch`), sips coffee (`Sip`), reads bookshelf (`Read`), ponders on the rug (`Ponder`), gazes out window (`Look`) |
+| <img src="assets/mascots/antigravity.png" width="38" alt="Antigravity pixel mascot" /> | **Desk 2** | **Antigravity** | `conversation_summaries.db` + presence locks + transcripts | Levitates in zero gravity (`Hover`), orbits its desk (`Orbit`), stargazes at the window (`Stargaze`), waters plant (`Water`) |
+| <img src="assets/mascots/codex.png" width="38" alt="Codex pixel mascot" /> | **Desk 3** | **Codex** *(CLI / App / Ext)* | `~/.codex/sessions` rollouts + `state_5.sqlite` | Runs cascading compiles (`Compile`), naps at desk (`Nap`), stretches (`Stretch`), scans the manuals (`ScanShelf`) |
+| <img src="assets/mascots/cursor.png" width="38" alt="Cursor pixel mascot" /> | **Desk 4** | **Cursor** *(App & Agent CLI)* | Process tree (`cursor`, `cursor-agent`, `agent`) + transcripts | Clean two-eyed mascot; dashes across the rug (`DashPace`), laser scans (`LaserScan`), reads bookshelf (`Read`), sips coffee (`Sip`) |
+| <img src="assets/mascots/copilot.png" width="38" alt="GitHub Copilot pixel mascot" /> | **Desk 5** | **GitHub Copilot** *(Desktop & CLI)* | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | Monochrome aviator palette matched to the official logo; radar sweeps (`RadarPing`), dances (`Dance`), cheers (`Cheer`), waters plant (`Water`) |
 
 ---
 
@@ -64,7 +64,7 @@ Each approved coding agent occupies a **reserved fixed desk** (left to right) an
 
 ![Clean idle studio routines without sprite overlap](assets/demo-idle-routines.gif)
 
-Each actor uses an independent weighted selector (`xorshift64` in `sim.rs`) with anti-repeat memory, dual-lane corridor walking (`y=54` leftward, `y=59` rightward), exclusive locks on all 7 shared floor stations (`Coffee`, `Window`, `Shelf`, `Plant`, `RugLeft`, `RugCenter`, `RugRight`), and minimum `16 px` spacing so characters never walk into each other.
+Each actor uses an independent weighted selector (`xorshift64` in `sim.rs`) with anti-repeat memory, dual-lane corridor walking (`y=54` leftward, `y=59` rightward), and exclusive locks on all 11 floor stations. Stations next to each other are locked together, so two resting characters never stand on top of each other.
 
 ### Automatic Time-of-Day Lighting
 
@@ -116,7 +116,7 @@ When the installer finishes, leave **Run AgentStudio** checked and click **Finis
 
 - **It lives on the desktop.** It stays behind your other windows, it stays visible when you press `Win+D` or click **Show desktop**, and it has no taskbar button. It checks every two seconds that it is still on the desktop, so Explorer restarts and animated wallpaper apps (such as Lively Wallpaper) do not hide it.
 - **Move it:** hold the widget anywhere outside its buttons and drag it to any spot on your desktop. **Resize it:** drag the grip in the bottom right corner. Position and size are saved for the next start.
-- **Minimal layout:** one slim row at the top holds the **Studio** and **History** tabs on the left and the status, the gear icon and `×` on the right. The rest of the widget belongs to the studio and to the agents that are working, one line each, so they all show without scrolling. Click a line to see details such as the checklist and the resume command.
+- **Minimal layout:** one slim row at the top holds the **Studio** and **History** tabs on the left and the status, the gear icon and `×` on the right. Below it, the studio sits in its own frame, and under it a separate list shows each agent that is working, one line each with its mascot, so they all show without scrolling. Click a line to see details such as the checklist and the resume command. The History tab also shows each agent's mascot next to its sessions.
 - **Settings:** click the gear icon in the top right corner; click it again to go back. Settings are saved automatically.
 - **Language:** in **Settings > Language**, choose **English** or **Português (BR)**. **Auto** follows the Windows display language. These are the two languages supported for now.
 - **Close it:** click the `×` in the top right corner. Open it again from the Start menu or the desktop shortcut. Opening it while it is already running does not start a second copy.

@@ -41,6 +41,19 @@ pub fn tooltip_style(_theme: &iced::Theme) -> container::Style {
     }
 }
 
+/// The frame around the studio, so it reads as its own panel above the list.
+pub fn stage_frame_style(_theme: &iced::Theme) -> container::Style {
+    container::Style {
+        background: Some(Background::Color(Color::from_rgb8(0x07, 0x0B, 0x14))),
+        border: Border {
+            color: edge(0.10),
+            width: 1.0,
+            radius: 8.0.into(),
+        },
+        ..Default::default()
+    }
+}
+
 pub fn card_style(
     highlight: Option<Color>,
     expanded: bool,

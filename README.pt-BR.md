@@ -44,11 +44,11 @@ Cada agente aprovado ocupa sua **mesa fixa reservada** da esquerda para a direit
 
 | Mascote | Mesa | Agente | Sinal Real Monitorado | Rotina Calma no Estúdio |
 |---|---|---|---|---|
-| <img src="assets/mascots/claude.png" width="38" alt="Mascote Claude" /> | **Mesa 1** | **Claude** *(Code e Desktop)* | `~/.claude/sessions/<pid>.json` + `.jsonl` | Rabisca na mesa (`Sketch`), toma café (`Sip`), lê na estante (`Read`), observa a janela (`Look`) |
-| <img src="assets/mascots/antigravity.png" width="38" alt="Mascote Antigravity" /> | **Mesa 2** | **Antigravity** | `conversation_summaries.db` + locks de presença + transcripts | Olha a janela (`Look`), rega a planta (`Water`), passeia no tapete esquerdo (`Stroll`), lê na estante (`Read`) |
-| <img src="assets/mascots/codex.png" width="38" alt="Mascote Codex" /> | **Mesa 3** | **Codex** *(CLI / App / Ext)* | Rollouts `~/.codex/sessions` + `state_5.sqlite` | Descansa na mesa (`Nap`, `Sit`), se alonga no centro (`Stretch`), lê manuais (`Read`) |
-| <img src="assets/mascots/cursor.png" width="38" alt="Mascote Cursor" /> | **Mesa 4** | **Cursor** *(App Oficial e Agent CLI)* | Árvore de processos (`cursor`, `cursor-agent`, `agent`) + transcripts | Mascote limpo de dois olhos; passeia no tapete direito (`Stroll`), toma café (`Sip`), lê na estante (`Read`) |
-| <img src="assets/mascots/copilot.png" width="38" alt="Mascote GitHub Copilot" /> | **Mesa 5** | **GitHub Copilot** *(Desktop e CLI)* | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | Paleta monocromática fiel à logo oficial; rega a planta (`Water`), se alonga (`Stretch`), toma café (`Sip`) |
+| <img src="assets/mascots/claude.png" width="38" alt="Mascote Claude" /> | **Mesa 1** | **Claude** *(Code e Desktop)* | `~/.claude/sessions/<pid>.json` + `.jsonl` | Rabisca na mesa (`Sketch`), toma café (`Sip`), lê na estante (`Read`), pensa no tapete (`Ponder`), observa a janela (`Look`) |
+| <img src="assets/mascots/antigravity.png" width="38" alt="Mascote Antigravity" /> | **Mesa 2** | **Antigravity** | `conversation_summaries.db` + locks de presença + transcripts | Levita em gravidade zero (`Hover`), orbita a própria mesa (`Orbit`), olha as estrelas na janela (`Stargaze`), rega a planta (`Water`) |
+| <img src="assets/mascots/codex.png" width="38" alt="Mascote Codex" /> | **Mesa 3** | **Codex** *(CLI / App / Ext)* | Rollouts `~/.codex/sessions` + `state_5.sqlite` | Compila com código em cascata (`Compile`), cochila na mesa (`Nap`), se alonga (`Stretch`), escaneia os manuais (`ScanShelf`) |
+| <img src="assets/mascots/cursor.png" width="38" alt="Mascote Cursor" /> | **Mesa 4** | **Cursor** *(App Oficial e Agent CLI)* | Árvore de processos (`cursor`, `cursor-agent`, `agent`) + transcripts | Mascote limpo de dois olhos; corre pelo tapete (`DashPace`), faz varredura a laser (`LaserScan`), lê na estante (`Read`), toma café (`Sip`) |
+| <img src="assets/mascots/copilot.png" width="38" alt="Mascote GitHub Copilot" /> | **Mesa 5** | **GitHub Copilot** *(Desktop e CLI)* | `~/.copilot/session-state/*/events.jsonl` + `workspace.yaml` | Paleta monocromática fiel à logo oficial; varredura de radar (`RadarPing`), dança (`Dance`), comemora (`Cheer`), rega a planta (`Water`) |
 
 ---
 
@@ -64,7 +64,7 @@ Cada agente aprovado ocupa sua **mesa fixa reservada** da esquerda para a direit
 
 ![Animação das rotinas calmas pelo estúdio](assets/demo-idle-routines.gif)
 
-Cada ator usa um seletor ponderado independente (`xorshift64` em `sim.rs`) com memória anti-repetição, corredor em duas faixas (`y=54` para a esquerda, `y=59` para a direita), bloqueio exclusivo em todas as 7 estações do piso (`Coffee`, `Window`, `Shelf`, `Plant`, `RugLeft`, `RugCenter`, `RugRight`) e distância mínima de `16 px` entre mascotes.
+Cada ator usa um seletor ponderado independente (`xorshift64` em `sim.rs`) com memória anti-repetição, corredor em duas faixas (`y=54` para a esquerda, `y=59` para a direita) e bloqueio exclusivo nas 11 estações do piso. Estações vizinhas são bloqueadas juntas, então dois personagens parados nunca ficam um em cima do outro.
 
 ### Iluminação Automática por Horário do Dia
 
@@ -116,7 +116,7 @@ Quando o instalador terminar, deixe marcada a opção **Run AgentStudio** e cliq
 
 - **Ele fica na área de trabalho.** Fica atrás das outras janelas, continua visível quando você aperta `Win+D` ou clica em **Mostrar área de trabalho**, e não ocupa botão na barra de tarefas. A cada dois segundos ele confere se continua na área de trabalho, então reinícios do Explorer e apps de papel de parede animado (como o Lively Wallpaper) não o escondem.
 - **Mover:** segure o widget em qualquer ponto fora dos botões e arraste para qualquer lugar da área de trabalho. **Redimensionar:** arraste a alça no canto inferior direito. Posição e tamanho ficam salvos para a próxima vez.
-- **Layout minimalista:** uma linha fina no topo reúne as abas **Estúdio** e **Histórico** à esquerda e o status, a engrenagem e o `×` à direita. O resto do widget é do estúdio e dos agentes que estão trabalhando, uma linha para cada, então todos aparecem sem rolar. Clique em uma linha para ver detalhes como o checklist e o comando para retomar a sessão.
+- **Layout minimalista:** uma linha fina no topo reúne as abas **Estúdio** e **Histórico** à esquerda e o status, a engrenagem e o `×` à direita. Abaixo dela, o estúdio fica em um quadro próprio e, embaixo, uma lista separada mostra cada agente que está trabalhando, uma linha para cada com o seu mascote, então todos aparecem sem rolar. Clique em uma linha para ver detalhes como o checklist e o comando para retomar a sessão. A aba Histórico também mostra o mascote de cada agente ao lado das suas sessões.
 - **Ajustes:** clique na engrenagem no canto superior direito; clique de novo para voltar. Os ajustes são salvos automaticamente.
 - **Idioma:** em **Ajustes > Idioma**, escolha **English** ou **Português (BR)**. **Auto** segue o idioma de exibição do Windows. Esses são os dois idiomas suportados por enquanto.
 - **Fechar:** clique no `×` no canto superior direito. Para abrir de novo, use o menu Iniciar ou o atalho da área de trabalho. Abrir com ele já aberto não cria uma segunda cópia.
