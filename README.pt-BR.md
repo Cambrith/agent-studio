@@ -26,16 +26,14 @@
 
 ---
 
-## Por que o AgentStudio?
+## O que o AgentStudio Faz
 
-A maioria dos monitores de agentes de IA "adivinha" se o agente está trabalhando olhando picos de CPU ou títulos de janela Electron. Isso gera **falsos positivos** constantes sempre que um language server indexa arquivos em segundo plano ou uma janela antiga fica aberta.
+O AgentStudio lê arquivos locais de sessão, bancos de estado, locks de presença e árvore de processos diretamente na sua máquina para mostrar o que cada agente de IA está fazendo em tempo real.
 
-| Problema nos Monitores Comuns | Como o **AgentStudio** Resolve |
-|---|---|
-| **Falsos positivos** por picos de CPU ou threads do sistema | Lê sinais determinísticos reais (logs `JSONL`, bancos `SQLite` WAL, travas `fs4`) e filtra threads do kernel/SO |
-| **Tarefas antigas vazando na tela** quando o agente parou | Zera estritamente para `Pronto · aguardando pedido`, isolando conversas anteriores na aba **Histórico** |
-| **Agentes se encavalando ou fazendo tudo igual** | Dá a cada agente sua mesa fixa, quadros próprios e rotinas calmas com bloqueio exclusivo de estações |
-| **Consumo pesado de navegador embutido** | Compila em Rust puro (`agent-core`, `agent-studio`, `iced 0.14`) nativamente para Windows, macOS, Linux e BSD |
+- **Estado exato de cada agente:** Separa edição de arquivos, leitura, execução de comandos, raciocínio, espera por aprovação e repouso sem exibir títulos de conversas antigas como tarefa ativa.
+- **Estúdio pixel-art 16-bit (`176x68` em escala 2x):** Reserva uma mesa fixa para cada agente oficial, com spritesheets próprias, rotinas sem sobreposição e iluminação da janela sincronizada com o horário do dia.
+- **Cartões ao vivo e histórico isolado:** Mostra ferramentas em uso, checklist de etapas, comando de retomada (`--resume`), contagem de subagentes e histórico separado do estado atual.
+- **Interface bilíngue e modo CLI:** Workspace nativo em Rust puro com troca instantânea `PT-BR` / `EN` e binário `agent-core-cli` para exportar JSON para `Waybar`, `tmux`, widgets e scripts.
 
 ---
 
@@ -79,11 +77,11 @@ A janela do estúdio acompanha automaticamente o relógio local do computador (`
 
 ## Guia de Instalação
 
-Escolha seu sistema operacional abaixo. O tutorial começa pelo **Windows** (pensado para quem nunca compilou nada), seguido pelo **macOS** e pelas distribuições **Linux**.
+Escolha seu sistema operacional abaixo e execute os comandos na ordem indicada.
 
-### Opção 1: Windows 10 / 11 (Passo a Passo para Iniciantes)
+### 1. Windows 10 / 11
 
-1. **Instale o Git:** Baixe e instale pelo site oficial [git-scm.com/download/win](https://git-scm.com/download/win) (pode clicar em *Next* até concluir).
+1. **Instale o Git:** Baixe e instale pelo site oficial [git-scm.com/download/win](https://git-scm.com/download/win) mantendo as opções padrão.
 2. **Instale as ferramentas C++ da Microsoft:** Abra o menu Iniciar, pesquise por **PowerShell**, clique para abrir e execute:
    ```powershell
    winget install Microsoft.VisualStudio.2022.BuildTools
@@ -107,7 +105,7 @@ Escolha seu sistema operacional abaixo. O tutorial começa pelo **Windows** (pen
 
 ---
 
-### Opção 2: macOS (Apple Silicon e Intel)
+### 2. macOS (Apple Silicon e Intel)
 
 1. **Instale as ferramentas de linha de comando da Apple e o Rust:**
    ```bash
@@ -126,7 +124,7 @@ Escolha seu sistema operacional abaixo. O tutorial começa pelo **Windows** (pen
 
 ---
 
-### Opção 3: Linux (Distribuições `.deb`: Ubuntu, Debian, Linux Mint, Pop!_OS)
+### 3. Linux (Distribuições `.deb`: Ubuntu, Debian, Linux Mint, Pop!_OS)
 
 1. **Instale os pré-requisitos e o Rust:**
    ```bash
@@ -146,7 +144,7 @@ Escolha seu sistema operacional abaixo. O tutorial começa pelo **Windows** (pen
 
 ---
 
-### Opção 4: Linux (Distribuições `.rpm`: Fedora, RHEL, Rocky Linux, AlmaLinux)
+### 4. Linux (Distribuições `.rpm`: Fedora, RHEL, Rocky Linux, AlmaLinux)
 
 1. **Instale os pré-requisitos e o Rust:**
    ```bash
@@ -164,7 +162,7 @@ Escolha seu sistema operacional abaixo. O tutorial começa pelo **Windows** (pen
 
 ---
 
-### Opção 5: Arch Linux / Manjaro / EndeavourOS
+### 5. Arch Linux / Manjaro / EndeavourOS
 
 ```bash
 sudo pacman -S --needed git base-devel pkgconf libxkbcommon wayland rustup
@@ -179,7 +177,7 @@ Você também pode gerar pacote nativo `.pkg.tar.zst` com `makepkg` usando [`pac
 
 ---
 
-### Opção 6: Gentoo Linux, FreeBSD e Outros Sistemas
+### 6. Gentoo Linux, FreeBSD e Outros Sistemas
 
 <details>
 <summary><strong>Abrir comandos para Gentoo Linux e FreeBSD</strong></summary>

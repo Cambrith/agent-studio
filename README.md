@@ -26,16 +26,14 @@
 
 ---
 
-## Why AgentStudio?
+## What AgentStudio Does
 
-Many "AI activity monitors" guess whether an agent is working by polling CPU spikes or reading Electron window titles. That creates constant **false positives** whenever a background language server indexes files or an idle chat window remains open.
+AgentStudio reads local session files, databases, file locks, and process trees directly on your machine to display what each AI coding agent is doing right now.
 
-| Common Problem in Naive Monitors | How **AgentStudio** Fixes It |
-|---|---|
-| **False positives** from Electron spikes or OS threads | Reads real turn signals (`JSONL` tailing, `SQLite` WAL reads, `fs4` locks) and filters OS worker threads |
-| **Old task titles stuck on screen** while idle | Strictly resets idle agents to `Ready · waiting for prompt`, keeping past sessions in the **History** tab |
-| **Agents colliding or acting identically** | Gives each agent a fixed desk, custom pixel-art animations, and exclusive non-repeating routines |
-| **Heavy browser/Electron memory usage** | Compiles as a pure-Rust workspace (`agent-core`, `agent-studio`, `iced 0.14`) across Windows, macOS, Linux, and BSD |
+- **Exact live state per agent:** Separates active file edits, file reads, command execution, reasoning, approval waits, and idle standby cleanly without showing old conversation titles as active tasks.
+- **16-bit pixel-art studio (`176x68` scaled 2x):** Gives each approved agent a fixed desk, custom spritesheet animations, non-overlapping floor routines, and automatic time-of-day window lighting.
+- **Native session cards and history:** Inspect active tools, checklist progress, resume commands, subagent counts, and past sessions cleanly separated from live work.
+- **Bilingual UI & headless CLI:** Built as a pure-Rust native workspace (`EN` / `PT-BR` live toggle) alongside `agent-core-cli` for JSON bar integrations (`Waybar`, `tmux`, Plasma widgets, scripts).
 
 ---
 
@@ -79,9 +77,9 @@ The studio window updates automatically according to your system clock (`06:00-1
 
 ## Installation Guide
 
-Pick your operating system below. **Windows comes first** for everyday desktop users, followed by macOS and Linux distributions.
+Select your operating system below and follow the steps in order.
 
-### Option 1: Windows 10 / 11 (Step-by-Step)
+### 1. Windows 10 / 11
 
 1. **Install Git for Windows:** Download and run the installer from [git-scm.com/download/win](https://git-scm.com/download/win) (keep default options).
 2. **Install Microsoft C++ Build Tools:** Open **PowerShell** and run:
@@ -107,7 +105,7 @@ Pick your operating system below. **Windows comes first** for everyday desktop u
 
 ---
 
-### Option 2: macOS (Apple Silicon & Intel)
+### 2. macOS (Apple Silicon & Intel)
 
 1. **Install Apple Command Line Tools and Rust:**
    ```bash
@@ -126,7 +124,7 @@ Pick your operating system below. **Windows comes first** for everyday desktop u
 
 ---
 
-### Option 3: Linux (`.deb` Distributions: Ubuntu, Debian, Linux Mint, Pop!_OS)
+### 3. Linux (`.deb` Distributions: Ubuntu, Debian, Linux Mint, Pop!_OS)
 
 1. **Install build dependencies and Rust:**
    ```bash
@@ -146,7 +144,7 @@ Pick your operating system below. **Windows comes first** for everyday desktop u
 
 ---
 
-### Option 4: Linux (`.rpm` Distributions: Fedora, RHEL, Rocky Linux, AlmaLinux)
+### 4. Linux (`.rpm` Distributions: Fedora, RHEL, Rocky Linux, AlmaLinux)
 
 1. **Install build dependencies and Rust:**
    ```bash
@@ -164,7 +162,7 @@ Pick your operating system below. **Windows comes first** for everyday desktop u
 
 ---
 
-### Option 5: Arch Linux / Manjaro / EndeavourOS
+### 5. Arch Linux / Manjaro / EndeavourOS
 
 ```bash
 sudo pacman -S --needed git base-devel pkgconf libxkbcommon wayland rustup
@@ -179,7 +177,7 @@ You can also build a native `.pkg.tar.zst` package with `makepkg` using [`packag
 
 ---
 
-### Option 6: Gentoo Linux, FreeBSD & Other Systems
+### 6. Gentoo Linux, FreeBSD & Other Systems
 
 <details>
 <summary><strong>Expand commands for Gentoo Linux and FreeBSD</strong></summary>
