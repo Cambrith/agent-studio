@@ -34,7 +34,7 @@ O AgentStudio lê arquivos locais de sessão, bancos de estado, locks de presen�
 - **Estúdio pixel-art 16-bit (`176x68` em escala 2x):** Reserva uma mesa fixa para cada agente oficial, com spritesheets próprias, rotinas sem sobreposição e iluminação da janela sincronizada com o horário do dia.
 - **Cartões ao vivo e histórico isolado:** Mostra ferramentas em uso, checklist de etapas, comando de retomada (`--resume`), contagem de subagentes e histórico separado do estado atual.
 - **Testes de regressão dos detectores:** [`crates/agent-core/tests/detector_tests.rs`](crates/agent-core/tests/detector_tests.rs) tem 6 testes de integração que criam arquivos reais de fixture (bancos SQLite, transcripts JSONL, arquivos de sessão) e conferem cada adaptador: títulos antigos do Antigravity nunca aparecem como trabalho ativo, Claude CLI e Desktop coexistem e uma interrupção limpa o estado, o Codex ignora o app server, Cursor CLI e IDE não mostram turnos encerrados como ativos, e o Copilot detecta espera por aprovação e fim de turno. [`crates/agent-studio/tests/studio_tests.rs`](crates/agent-studio/tests/studio_tests.rs) soma 6 testes de ordem das mesas, travas das estações e renderização. Os 12 rodam a cada push no CI no Windows.
-- **Interface bilíngue e modo CLI:** Workspace nativo em Rust puro com troca instantânea `PT-BR` / `EN` e binário `agent-core-cli` para exportar JSON para scripts, barras de status e skins do Rainmeter.
+- **Interface bilíngue e modo CLI:** Workspace nativo em Rust puro em português do Brasil e inglês, com troca instantânea nos Ajustes, e binário `agent-core-cli` para exportar JSON para scripts, barras de status e skins do Rainmeter.
 
 ---
 
@@ -116,7 +116,10 @@ Quando o instalador terminar, deixe marcada a opção **Run AgentStudio** e cliq
 
 - **Ele fica na área de trabalho.** Fica atrás das outras janelas, continua visível quando você aperta `Win+D` ou clica em **Mostrar área de trabalho**, e não ocupa botão na barra de tarefas.
 - **Mover:** segure o widget em qualquer ponto fora dos botões e arraste para qualquer lugar da área de trabalho. **Redimensionar:** arraste a alça no canto inferior direito. Posição e tamanho ficam salvos para a próxima vez.
-- **Fechar:** clique no `×` ao lado do indicador de status. Para abrir de novo, use o menu Iniciar ou o atalho da área de trabalho. Abrir com ele já aberto não cria uma segunda cópia.
+- **Estúdio e Histórico:** as duas abas abaixo do título mostram o estúdio ao vivo e as sessões anteriores.
+- **Ajustes:** clique no ícone de engrenagem (⚙) no canto superior direito; clique de novo para voltar. Os ajustes são salvos automaticamente.
+- **Idioma:** em **Ajustes > Idioma**, escolha **English** ou **Português (BR)**. **Auto** segue o idioma de exibição do Windows. Esses são os dois idiomas suportados por enquanto.
+- **Fechar:** clique no `×` no canto superior direito. Para abrir de novo, use o menu Iniciar ou o atalho da área de trabalho. Abrir com ele já aberto não cria uma segunda cópia.
 - **Inicia com o Windows:** ligado por padrão, então o widget volta depois de reiniciar o PC. Desligue em **Ajustes > Iniciar com o Windows**.
 - **Prefere uma janela comum?** Em **Ajustes > Janela**, escolha **Normal** (com barra de título e botão na barra de tarefas) ou **Sempre no topo**.
 - **Desinstalar:** **Configurações > Aplicativos > Aplicativos instalados > AgentStudio > Desinstalar**. O desinstalador fecha o widget, remove a entrada de inicialização e oferece apagar suas configurações (`%APPDATA%\agent-studio`).
@@ -179,7 +182,7 @@ flowchart LR
 |---|---|---|
 | [`crates/agent-core`](crates/agent-core) | Detectores e CLI | Árvore de processos `sysinfo`, SQLite WAL embutido (`rusqlite`), tail incremental JSONL, i18n EN/PT-BR e testes de integração |
 | [`crates/agent-studio`](crates/agent-studio) | Motor 16-bit | Canvas RGBA puro (`176x68` nativos), escala inteira exata, ordenação Y em 4 camadas, `StudioSim` |
-| [`crates/agent-app`](crates/agent-app) | GUI nativa + exportação | `iced 0.14` (`wgpu` / `tiny-skia`), abas `Ao Vivo`, `Histórico` e `Ajustes`, troca ao vivo EN/PT-BR e exportadores `--snapshot-demo` |
+| [`crates/agent-app`](crates/agent-app) | GUI nativa + exportação | `iced 0.14` (`wgpu` / `tiny-skia`), abas `Estúdio` e `Histórico`, tela de `Ajustes` pela engrenagem, troca ao vivo EN/PT-BR e exportadores `--snapshot-demo` |
 | [`packaging/`](packaging) e [`.github/`](.github) | CI e empacotamento | CI no Windows (`windows-latest` com smoke tests dos binários), o modelo do instalador NSIS e o workflow de release com `cargo-packager` para tags `v*` |
 | [`scripts/generate_media.py`](scripts/generate_media.py) | Mídia reprodutível | Gera todas as imagens brutas, miniaturas dos mascotes, GIFs, card social e vídeo HD MP4 direto do binário release |
 

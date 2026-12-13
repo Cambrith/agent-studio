@@ -18,7 +18,7 @@ use chrono::Timelike;
 use iced::widget::image::{FilterMethod, Handle as ImageHandle};
 use iced::widget::{
     Column, Container, Row, Space, button, column, container, image, mouse_area, row, scrollable,
-    text,
+    text, tooltip,
 };
 use iced::{
     Alignment, Color, Element, Length, Point, Size, Subscription, Task, Theme, mouse, window,
@@ -379,14 +379,22 @@ impl App {
 
         // Header
         let status_pill = self.render_status_pill(&s);
-        let quick_lang_lbl = match self.lang {
-            Lang::En => "EN",
-            Lang::PtBr => "PT",
-        };
-        let next_pref = match self.lang {
-            Lang::En => LanguagePreference::PtBr,
-            Lang::PtBr => LanguagePreference::En,
-        };
+        let in_settings = self.tab == Tab::Settings;
+        // Settings open from a gear icon; pressing it again goes back.
+        let gear = tooltip(
+            button(text("⚙").size(13))
+                .padding([1, 7])
+                .style(theme::chip_btn_style(in_settings))
+                .on_press(Message::SetTab(if in_settings {
+                    Tab::Live
+                } else {
+                    Tab::Settings
+                })),
+            container(text(s.tab_settings).size(10).color(theme::INK))
+                .padding([3, 7])
+                .style(theme::app_shell_style),
+            tooltip::Position::Bottom,
+        );
 
         let widget = self.config.layer() == WindowLayer::Desktop;
 
@@ -407,16 +415,9 @@ impl App {
             title_row.into()
         };
 
-        let mut header = row![
-            title,
-            button(text(quick_lang_lbl).size(10))
-                .padding([3, 7])
-                .style(theme::chip_btn_style(false))
-                .on_press(Message::SetLanguage(next_pref)),
-            status_pill,
-        ]
-        .spacing(6)
-        .align_y(Alignment::Center);
+        let mut header = row![title, status_pill, gear,]
+            .spacing(6)
+            .align_y(Alignment::Center);
         if widget {
             header = header.push(
                 button(text("×").size(13))
@@ -429,7 +430,6 @@ impl App {
         let nav = row![
             nav_tab(s.tab_live, self.tab == Tab::Live, Tab::Live),
             nav_tab(s.tab_history, self.tab == Tab::History, Tab::History),
-            nav_tab(s.tab_settings, self.tab == Tab::Settings, Tab::Settings),
         ]
         .spacing(6);
 
@@ -1026,7 +1026,6 @@ impl App {
                 .on_press(Message::CyclePollInterval),
         );
 
-        let cfg_path = agent_core::config_path().to_string_lossy().into_owned();
         let mut col = column![lang_row, mode_row, top_row]
             .spacing(8)
             .width(Length::Fill);
@@ -1036,14 +1035,7 @@ impl App {
         if layer == WindowLayer::Desktop {
             col = col.push(text(s.widget_hint).size(10).color(theme::INK_DIM));
         }
-        col.push(idle_row)
-            .push(poll_row)
-            .push(
-                text(format!("{}: {cfg_path}", s.config_saved_at))
-                    .size(10)
-                    .color(theme::INK_FAINT),
-            )
-            .into()
+        col.push(idle_row).push(poll_row).into()
     }
 }
 

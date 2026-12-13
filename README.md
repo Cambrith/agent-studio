@@ -34,7 +34,7 @@ AgentStudio reads local session files, databases, file locks, and process trees 
 - **16-bit pixel-art studio (`176x68` scaled 2x):** Gives each approved agent a fixed desk, custom spritesheet animations, non-overlapping floor routines, and automatic time-of-day window lighting.
 - **Native session cards and history:** Inspect active tools, checklist progress, resume commands, subagent counts, and past sessions cleanly separated from live work.
 - **Detector regression tests:** [`crates/agent-core/tests/detector_tests.rs`](crates/agent-core/tests/detector_tests.rs) has 6 integration tests that build real fixture files (SQLite databases, JSONL transcripts, session files) and check each adapter: stale Antigravity titles never leak as active work, Claude CLI and Desktop coexist and an interrupt clears state, Codex ignores its app server, Cursor CLI and IDE do not report finished turns as active, and Copilot detects approval waits and turn ends. [`crates/agent-studio/tests/studio_tests.rs`](crates/agent-studio/tests/studio_tests.rs) adds 6 tests for desk order, station locks, and rendering. All 12 run on every push in CI on Windows.
-- **Bilingual UI & headless CLI:** Built as a pure-Rust native workspace (`EN` / `PT-BR` live toggle) alongside `agent-core-cli` for JSON integrations (scripts, status bars, Rainmeter skins).
+- **Bilingual UI & headless CLI:** Built as a pure-Rust native workspace (English and Brazilian Portuguese, switchable live in Settings) alongside `agent-core-cli` for JSON integrations (scripts, status bars, Rainmeter skins).
 
 ---
 
@@ -116,7 +116,10 @@ When the installer finishes, leave **Run AgentStudio** checked and click **Finis
 
 - **It lives on the desktop.** It stays behind your other windows, it stays visible when you press `Win+D` or click **Show desktop**, and it has no taskbar button.
 - **Move it:** hold the widget anywhere outside its buttons and drag it to any spot on your desktop. **Resize it:** drag the grip in the bottom right corner. Position and size are saved for the next start.
-- **Close it:** click the `×` next to the status pill. Open it again from the Start menu or the desktop shortcut. Opening it while it is already running does not start a second copy.
+- **Studio and History:** the two tabs under the title show the live studio and past sessions.
+- **Settings:** click the gear icon (⚙) in the top right corner; click it again to go back. Settings are saved automatically.
+- **Language:** in **Settings > Language**, choose **English** or **Português (BR)**. **Auto** follows the Windows display language. These are the two languages supported for now.
+- **Close it:** click the `×` in the top right corner. Open it again from the Start menu or the desktop shortcut. Opening it while it is already running does not start a second copy.
 - **Starts with Windows:** on by default, so the widget is back after a restart. Turn it off in **Settings > Start with Windows**.
 - **Prefer a normal window?** In **Settings > Window**, pick **Normal** (title bar and taskbar button) or **Always on top**.
 - **Uninstall:** **Settings > Apps > Installed apps > AgentStudio > Uninstall**. The uninstaller closes the widget, removes the startup entry, and offers to delete your settings (`%APPDATA%\agent-studio`).
@@ -179,7 +182,7 @@ flowchart LR
 |---|---|---|
 | [`crates/agent-core`](crates/agent-core) | OS detectors & CLI | `sysinfo` process tree scanning, bundled `rusqlite` SQLite WAL readers, incremental JSONL tailing, EN/PT-BR i18n, integration tests |
 | [`crates/agent-studio`](crates/agent-studio) | 16-bit scene engine | Pure RGBA CPU canvas (`176x68` native), nearest-neighbor integer scaling, Y-sorted 4-layer depth, `StudioSim` |
-| [`crates/agent-app`](crates/agent-app) | Native GUI + exporters | `iced 0.14` (`wgpu` / `tiny-skia`), `Live` / `History` / `Settings` views, live EN/PT-BR toggle, `--snapshot-demo` and frame exporters |
+| [`crates/agent-app`](crates/agent-app) | Native GUI + exporters | `iced 0.14` (`wgpu` / `tiny-skia`), `Studio` / `History` tabs and a gear-icon `Settings` view, live EN/PT-BR switch, `--snapshot-demo` and frame exporters |
 | [`packaging/`](packaging) & [`.github/`](.github) | CI and packaging | Windows CI (`windows-latest` with release smoke tests), the NSIS installer template, and a `cargo-packager` release workflow for `v*` tags |
 | [`scripts/generate_media.py`](scripts/generate_media.py) | Reproducible visuals | Generates all mascot thumbnails, raw PNGs, animated GIFs, social preview, and HD MP4 video directly from the release binary |
 

@@ -43,7 +43,6 @@ pub struct Strings {
     pub sessions_open: &'static str,
     pub subagent_one: &'static str,
     pub subagent_many: &'static str,
-    pub config_saved_at: &'static str,
 }
 
 pub fn strings(lang: Lang) -> Strings {
@@ -64,7 +63,7 @@ pub fn strings(lang: Lang) -> Strings {
             click_to_copy: "Click to copy resume command",
             recent_sessions: "Recent sessions",
             today: "Today",
-            language_label: "Interface language",
+            language_label: "Language",
             lang_auto: "Auto",
             lang_en: "English",
             lang_pt: "Português (BR)",
@@ -90,7 +89,6 @@ pub fn strings(lang: Lang) -> Strings {
             sessions_open: "open",
             subagent_one: "1 subagent",
             subagent_many: "subagents",
-            config_saved_at: "Config file",
         },
         Lang::PtBr => Strings {
             app_title: "AgentStudio",
@@ -108,7 +106,7 @@ pub fn strings(lang: Lang) -> Strings {
             click_to_copy: "Clique para copiar comando",
             recent_sessions: "Sessões recentes",
             today: "Hoje",
-            language_label: "Idioma da interface",
+            language_label: "Idioma",
             lang_auto: "Auto",
             lang_en: "English",
             lang_pt: "Português (BR)",
@@ -134,7 +132,6 @@ pub fn strings(lang: Lang) -> Strings {
             sessions_open: "abertas",
             subagent_one: "1 subagente",
             subagent_many: "subagentes",
-            config_saved_at: "Arquivo de configuração",
         },
     }
 }
